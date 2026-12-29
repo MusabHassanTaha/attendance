@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الحضور والانصراف</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<script>
+/* ضع هنا رابط تطبيق الويب من Google Apps Script (ينتهي بـ /exec) */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzHSNkTYIwUQHO65UDOpddIxyKljCRfMVvRJLn9PwlGGanlB7bqM5aVAn54bHd8h5c2MA/exec';
+</script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1f4b;--ink:#14203a;--mute:#55607a;--line:#cfd6e4;--soft:#eef2f9;--go:#0a7a4b;--stop:#b3261e;--sun:#ffd84a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:24px}h2{font-size:21px}h3{font-size:17px}
+header{background:var(--navy);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px}
+header h1{margin-inline-end:auto;font-size:20px}
+main{max-width:1040px;margin:auto;padding:24px max(4vw,16px) 60px}
+button,input,select{font:inherit;min-height:46px;border-radius:8px}
+button{border:0;background:var(--navy);color:#fff;font-weight:700;padding:8px 20px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.lite{background:var(--soft);color:var(--navy)}button.bad{background:#fbe9e7;color:var(--stop)}
+header button{background:#24407f}
+input,select{width:100%;border:1px solid #8b96ad;padding:8px 12px;background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+label{display:grid;gap:4px;font-weight:500}
+label.tick{display:flex;gap:10px;align-items:center;min-height:44px}.tick input{width:22px;min-height:22px;flex:none}
+form,.stack{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.narrow{max-width:430px;margin:auto}
+.mute{color:var(--mute)}
+.clock{font-size:60px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
+.big{min-height:84px;width:100%;font-size:25px;border-radius:14px}.big.go{background:var(--go)}.big.stop{background:var(--stop)}
+#msg{position:fixed;inset:auto 16px 20px;max-width:520px;margin:auto;padding:14px 18px;border-radius:10px;background:var(--ink);color:#fff;font-weight:500;z-index:9}
+#msg.err{background:var(--stop)}#msg.good{background:var(--go)}
+.tabs{display:flex;overflow-x:auto;gap:4px;border-bottom:2px solid var(--line);margin-bottom:22px}
+.tabs button{background:none;color:var(--mute);border-radius:8px 8px 0 0;flex:none}
+.tabs [aria-selected=true]{background:var(--navy);color:#fff}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;overflow:hidden;color:#fff;margin-bottom:22px}
+.sum div{padding:14px 16px}.sum b{display:block;font-size:40px;line-height:1.1}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500;white-space:nowrap}
+.list>div{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.list>div>span{flex:1 1 220px}
+.tag{padding:2px 10px;border-radius:20px;background:var(--soft);font-size:14px;white-space:nowrap}
+.tag.g{background:#dff3e8;color:#075c38}.tag.r{background:#fbe0dd;color:#8c1d17}
+dialog{border:0;border-radius:14px;padding:22px;width:min(520px,94vw);max-height:92vh;color:var(--ink)}
+dialog::backdrop{background:#0b1f4bcc}
+.cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:58vh;margin:auto;width:auto;max-width:100%}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam i{position:absolute;inset:12% 18%;border:4px solid #fff;border-radius:50%}
+.cam.ok i{border-color:#36d98b}
+#tip{font-size:20px;font-weight:700;text-align:center;min-height:64px;display:grid;place-items:center}
+.pin{font-size:40px;font-weight:700;letter-spacing:6px;direction:ltr;text-align:center}
+</style>
+</head>
+<body>
+<header><h1 id="title">الحضور والانصراف</h1><button id="exit" hidden>خروج</button></header>
+<main>
+  <section id="login" class="narrow stack">
+    <div><h2>تسجيل الدخول</h2><p class="mute">أدخل رقمك الوظيفي والرمز الذي استلمته من المدير.</p></div>
+    <form id="fLogin">
+      <label>الرقم الوظيفي<input id="uid" autocomplete="username" autocapitalize="none" required maxlength="20"></label>
+      <label>الرمز<input id="pin" type="password" autocomplete="current-password" required maxlength="100"></label>
+      <button>دخول</button>
+    </form>
+  </section>
+
+  <section id="emp" class="narrow stack" hidden>
+    <div><h2 id="eName"></h2><p class="mute" id="eInfo"></p></div>
+    <div><div class="clock" id="clock"></div><p id="date"></p></div>
+    <p id="eLast"></p>
+    <button class="big" id="punch"></button>
+    <p class="mute">يُقرأ موقعك وتعمل الكاميرا أثناء التسجيل فقط. لا تُحفظ صورتك.</p>
+    <h3>آخر حركاتك</h3><div class="list" id="eHist"></div>
+  </section>
+
+  <section id="admin" hidden>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="live">الآن</button><button role="tab" data-tab="emps">الموظفون</button><button role="tab" data-tab="sites">المواقع</button><button role="tab" data-tab="report">التقارير</button><button role="tab" data-tab="more">الإعدادات</button>
+    </div>
+    <div data-pane="live" class="stack">
+      <div class="sum"><div style="background:var(--go)"><b id="nIn">0</b>في العمل</div><div style="background:var(--navy)"><b id="nOut">0</b>انصرفوا</div><div style="background:var(--stop)"><b id="nNone">0</b>لم يسجلوا</div></div>
+      <div class="list" id="people"></div>
+      <h2>آخر الحركات</h2><div class="scroll"><table><thead><tr><th>الوقت<th>الموظف<th>الحركة<th>الموقع<th>ملاحظة</thead><tbody id="log"></tbody></table></div>
+      <h2>محاولات مرفوضة</h2><div class="scroll"><table><thead><tr><th>الوقت<th>الموظف<th>السبب<th>التفاصيل</thead><tbody id="rej"></tbody></table></div>
+    </div>
+    <div data-pane="emps"><div class="row"><h2 style="margin-inline-end:auto">الموظفون</h2><button id="addEmp">إضافة موظف</button></div><div class="list" id="empList"></div></div>
+    <div data-pane="sites"><div class="row"><h2 style="margin-inline-end:auto">مواقع العمل</h2><button id="addSite">إضافة موقع</button></div><div class="list" id="siteList"></div></div>
+    <div data-pane="report" class="stack">
+      <form id="fRep" class="two" style="align-items:end"><label>من<input type="date" id="rFrom" required></label><label>إلى<input type="date" id="rTo" required></label><button>عرض التقرير</button><button type="button" class="lite" id="csv" disabled>تنزيل Excel (CSV)</button></form>
+      <div class="scroll"><table><thead><tr><th>الرقم<th>الموظف<th>أيام الحضور<th>الساعات<th>التأخير<th>خروج مبكر<th>حركات ناقصة</thead><tbody id="rep"></tbody></table></div>
+    </div>
+    <div data-pane="more" class="two" style="gap:40px">
+      <form id="fMan"><h2>تسجيل يدوي</h2><p class="mute">لتصحيح حركة منسية. تظهر في السجل بعلامة «يدوي».</p>
+        <label>الموظف<select id="mEmp" required></select></label><label>الحركة<select id="mType"><option>حضور<option>انصراف</select></label>
+        <label>التاريخ والوقت<input type="datetime-local" id="mWhen" required></label><label>السبب<input id="mNote" required maxlength="200"></label><button>حفظ الحركة</button></form>
+      <form id="fPass"><h2>كلمة مرور المدير</h2><label>الحالية<input type="password" id="pOld" autocomplete="current-password" required></label><label>الجديدة (10 خانات على الأقل)<input type="password" id="pNew" autocomplete="new-password" minlength="10" required></label><button>تغيير</button></form>
+    </div>
+  </section>
+</main>
+
+<dialog id="dEmp"><form id="fEmp"><h2 id="dEmpT"></h2>
+  <div class="two"><label>الرقم الوظيفي<input id="xId" required pattern="[A-Za-z0-9_\-]{1,20}" maxlength="20"></label><label>الاسم<input id="xName" required maxlength="80"></label></div>
+  <label>الوظيفة<input id="xJob" maxlength="60"></label>
+  <div class="two"><label>بداية الدوام<input type="time" id="xStart" required></label><label>نهاية الدوام<input type="time" id="xEnd" required></label></div>
+  <div><h3>مواقع العمل المسموحة</h3><div id="xSites"></div></div>
+  <label class="tick"><input type="checkbox" id="xActive">الموظف فعال</label>
+  <div class="row"><button>حفظ</button><button type="button" class="lite" data-close>إلغاء</button></div></form></dialog>
+
+<dialog id="dSite"><form id="fSite"><h2>موقع العمل</h2>
+  <label>اسم الموقع<input id="sName" required maxlength="60"></label>
+  <button type="button" class="lite" id="sHere">استخدم موقعي الحالي</button>
+  <label>الإحداثيات (انسخها من خرائط Google)<input id="sPos" required placeholder="24.713600, 46.675300" dir="ltr"></label>
+  <label>النطاق المسموح بالمتر<input id="sRad" type="number" min="20" max="5000" required></label>
+  <p class="mute">المناسب عادةً 100 متر. النطاق الأصغر من 50 قد يرفض موظفين داخل المبنى.</p>
+  <div class="row"><button>حفظ</button><button type="button" class="lite" data-close>إلغاء</button></div></form></dialog>
+
+<dialog id="dPin"><div class="stack"><h2>رمز دخول الموظف</h2><p>سلّمه للموظف مباشرة. لن يظهر مرة أخرى.</p><div class="pin" id="pinOut"></div><button data-close>تم</button></div></dialog>
+
+<dialog id="dAsk"><div class="stack"><h2 id="askT"></h2><p id="askP"></p><label class="tick" id="askL"><input type="checkbox" id="askC"><span id="askCT"></span></label><div class="row"><button id="askY"></button><button class="lite" id="askN">إلغاء</button></div></div></dialog>
+
+<dialog id="dCam"><div class="stack"><div id="tip" role="status" aria-live="polite"></div><div class="cam" id="camBox"><video id="video" autoplay playsinline muted></video><i></i></div><button class="lite" id="camStop">إلغاء</button></div></dialog>
+
+<div id="msg" role="status" hidden></div>
+
+<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script type="module">
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+let token = '', skew = 0, me = null, data = {emps: [], sites: []}, tab = 'live', poll = 0, repRows = [], editSite = '';
+
+/* ---------- عام ---------- */
+let msgT;
+function say(text, kind = '') { const m = $('msg'); m.textContent = text; m.className = kind; m.hidden = false;
+  const open = document.querySelector('dialog[open]'); (open || document.body).append(m);
+  clearTimeout(msgT); msgT = setTimeout(() => m.hidden = true, 6500); }
+async function api(a, body = {}) {
+  if (!/^https:\/\//.test(API_URL)) throw Error('لم يوضع رابط الخادم في ملف index.html');
+  let r;
+  try { r = await (await fetch(API_URL, {method: 'POST', body: JSON.stringify({...body, a, t: token}), headers: {'Content-Type': 'text/plain;charset=utf-8'}, signal: AbortSignal.timeout(45000)})).json(); }
+  catch { throw Error('تعذر الاتصال بالخادم. تحقق من الإنترنت.'); }
+  if (!r.ok) { if (r.code === 'auth') leave(); throw Error(r.msg); }
+  return r;
+}
+async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { say(e.message, 'err'); } finally { if (btn) btn.disabled = false; } }
+function store(v) { try { v ? sessionStorage.setItem('att', v) : sessionStorage.removeItem('att'); } catch {} }
+function leave() { token = ''; store(''); clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); show('login'); }
+function show(id) { for (const x of ['login', 'emp', 'admin']) $(x).hidden = x !== id; $('exit').hidden = id === 'login'; }
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('dialog').close(); $('pinOut').textContent = ''; });
+function ask(title, text, yes, tick = '') { return new Promise(done => { $('askT').textContent = title; $('askP').textContent = text; $('askY').textContent = yes; $('askCT').textContent = tick; $('askL').hidden = !tick; $('askC').checked = false; $('askY').disabled = !!tick;
+  $('askC').onchange = () => $('askY').disabled = !$('askC').checked; const d = $('dAsk'); let v = false; $('askY').onclick = () => { v = true; d.close(); }; $('askN').onclick = () => d.close(); d.onclose = () => done(v); d.showModal(); }); }
+const now = () => new Date(Date.now() + skew);
+const f = (o) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {timeZone: 'Asia/Riyadh', ...o});
+const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Riyadh'}).format(now());
+setInterval(() => { if ($('emp').hidden) return; $('clock').textContent = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Riyadh', timeStyle: 'medium'}).format(now()); $('date').textContent = f({dateStyle: 'full'}).format(now()); }, 500);
+
+$('fLogin').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
+  const r = await api('login', {id: $('uid').value.trim(), pin: $('pin').value}); token = r.t; $('pin').value = ''; store(r.role + ' ' + r.t); await enter(r.role); }); };
+$('exit').onclick = () => { api('logout').catch(() => {}); leave(); };
+async function enter(role) { if (role === 'admin') { show('admin'); await go('live'); clearInterval(poll); poll = setInterval(() => { if (tab === 'live' && !document.hidden) live().catch(() => {}); }, 30000); } else { await home(); show('emp'); models().catch(() => {}); } }
+
+/* ---------- الموقع ---------- */
+function locate() { return new Promise((ok, no) => {
+  if (!navigator.geolocation) return no(Error('المتصفح لا يدعم تحديد الموقع'));
+  let best = null, id, t;
+  const end = err => { navigator.geolocation.clearWatch(id); clearTimeout(t); best ? ok(best) : no(err || Error('تعذر تحديد موقعك. فعّل خدمة الموقع وحاول مرة أخرى.')); };
+  t = setTimeout(end, 15000);
+  id = navigator.geolocation.watchPosition(p => { const c = {lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy}; if (!best || c.acc < best.acc) best = c; if (best.acc <= 30) end(); },
+    e => end(Error(e.code === 1 ? 'اسمح للمتصفح باستخدام الموقع من إعدادات الصفحة' : 'تعذر تحديد موقعك. فعّل خدمة الموقع وحاول مرة أخرى.')), {enableHighAccuracy: true, maximumAge: 0, timeout: 15000}); }); }
+
+/* ---------- الوجه ---------- */
+let ready;
+function models() { return ready ||= (async () => { const F = window.faceapi; if (!F) throw Error('تعذر تحميل برنامج التعرف على الوجه');
+  await Promise.all([F.nets.tinyFaceDetector.loadFromUri(MODELS), F.nets.faceLandmark68Net.loadFromUri(MODELS), F.nets.faceRecognitionNet.loadFromUri(MODELS)]); })().catch(e => { ready = null; throw Error('تعذر تحميل برنامج التعرف على الوجه. تحقق من الإنترنت.'); }); }
+const dist = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+/* نسبة موضع الأنف بين طرفي الوجه: نحو 0.5 للأمام، وتقل عند الالتفات لليمين */
+function yaw(l) { const p = l.positions; return (p[30].x - p[0].x) / (p[16].x - p[0].x); }
+async function scan(steps) {
+  const d = $('dCam'), v = $('video'), tip = t => $('tip').textContent = t; let stream, stop = false;
+  $('camStop').onclick = () => d.close(); d.onclose = () => stop = true;
+  tip('جارٍ تجهيز الكاميرا…'); d.showModal();
+  try {
+    try { stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}}, audio: false}); }
+    catch (e) { throw Error(e.name === 'NotAllowedError' ? 'اسمح للمتصفح باستخدام الكاميرا من إعدادات الصفحة' : 'تعذر تشغيل الكاميرا'); }
+    v.srcObject = stream; await v.play(); await models();
+    const F = window.faceapi, opt = new F.TinyFaceDetectorOptions({inputSize: 320, scoreThreshold: .5});
+    const until = Date.now() + 75000;
+    const look = async full => { if (stop) throw Error('أُلغي التحقق'); if (Date.now() > until) throw Error('انتهى وقت التحقق. حاول مرة أخرى.'); await sleep(40);
+      const all = await F.detectAllFaces(v, opt).withFaceLandmarks(); if (stop) throw Error('أُلغي التحقق');
+      if (all.length > 1) { tip('يجب أن يظهر وجه واحد فقط'); return null; }
+      const q = all[0]; if (!q) return null; q.y = yaw(q.landmarks); q.big = q.detection.box.width / v.videoWidth;
+      if (full) q.vec = Array.from((await F.detectSingleFace(v, opt).withFaceLandmarks().withFaceDescriptor())?.descriptor || []); return q; };
+    const front = async text => { let vecs = []; while (vecs.length < 3) { tip(text); const q = await look(); if (!q) continue;
+      if (q.big < .22) { tip('قرّب وجهك من الكاميرا'); await sleep(300); continue; }
+      if (q.y < .4 || q.y > .6) continue; $('camBox').classList.add('ok'); const w = await look(true);
+      if (!w || w.vec.length !== 128 || w.y < .4 || w.y > .6) continue; if (vecs.length && dist(vecs[0], w.vec) > .45) { vecs = []; continue; } vecs.push(w.vec); }
+      $('camBox').classList.remove('ok'); return vecs[0].map((_, i) => (vecs[0][i] + vecs[1][i] + vecs[2][i]) / 3); };
+    const a = await front('انظر إلى الكاميرا مباشرة');
+    for (const s of steps) { let n = 0; while (n < 2) { tip(s === 'right' ? 'لف وجهك ببطء إلى يمينك' : 'لف وجهك ببطء إلى يسارك'); const q = await look(); n = q && (s === 'right' ? q.y < .33 : q.y > .67) ? n + 1 : 0; } }
+    const b = await front('ارجع وانظر إلى الكاميرا');
+    if (dist(a, b) > .5) throw Error('تغيّر الوجه أثناء التحقق. حاول مرة أخرى.');
+    tip('تم التحقق من الحركة'); return b.map(x => Math.round(x * 1e4) / 1e4);
+  } finally { stream?.getTracks().forEach(t => t.stop()); v.srcObject = null; $('camBox').classList.remove('ok'); d.onclose = null; if (d.open) d.close(); }
+}
+
+/* ---------- الموظف ---------- */
+async function home() {
+  me = await api('me'); skew = me.now - Date.now(); $('title').textContent = 'الحضور والانصراف';
+  $('eName').textContent = me.name; $('eInfo').textContent = [me.job, `الدوام ${me.start} إلى ${me.end}`, me.sites.join('، ')].filter(Boolean).join(' · ');
+  $('eLast').textContent = me.lastType ? `آخر حركة: ${me.lastType} ${me.lastTime}` : 'لم تسجل أي حركة بعد';
+  $('punch').textContent = me.hasFace ? 'تسجيل ' + me.next : 'بصمة وجهك غير مسجلة، راجع المدير'; $('punch').className = 'big ' + (me.next === 'حضور' ? 'go' : 'stop'); $('punch').disabled = !me.hasFace;
+  const h = await api('history'); $('eHist').innerHTML = h.rows.map(r => `<div><span>${esc(r.time)}<br><small class="mute">${esc(r.site)}</small></span><b class="tag ${r.type === 'حضور' ? 'g' : ''}">${esc(r.type)}</b>${r.late ? `<b class="tag r">تأخير ${esc(r.late)} د</b>` : ''}</div>`).join('') || '<p class="mute">لا توجد حركات بعد.</p>';
+}
+$('punch').onclick = async () => { const b = $('punch'), old = b.textContent; b.disabled = true;
+  try { b.textContent = 'جارٍ التحقق من موقعك…'; const c = await api('start', {pos: await locate()});
+    const face = await scan(c.steps); b.textContent = 'جارٍ الحفظ…';
+    const r = await api('punch', {nonce: c.nonce, type: c.type, face, pos: await locate()});
+    say(`تم تسجيل ${r.type} ${r.time.slice(11)} في ${r.site}` + (r.late ? `، بتأخير ${r.late} دقيقة` : ''), 'good');
+  } catch (e) { say(e.message, 'err'); }
+  b.textContent = old; b.disabled = false; if (token) home().catch(e => say(e.message, 'err')); };
+
+/* ---------- المدير ---------- */
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => busy(null, () => go(b.dataset.tab)));
+async function go(t) { tab = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
+  if (t === 'live') await live(); else if (t !== 'report') { data = await api('emps'); draw(); } }
+const ST = {in: ['في العمل', 'g'], out: ['انصرف', ''], none: ['لم يسجل', 'r']};
+const none = n => `<tr><td colspan="${n}" class="mute">لا يوجد شيء بعد.</td></tr>`;
+async function live() { const r = await api('live'); skew = r.now - Date.now(); const c = s => r.people.filter(p => p.state === s).length;
+  $('nIn').textContent = c('in'); $('nOut').textContent = c('out'); $('nNone').textContent = c('none');
+  $('people').innerHTML = r.people.map(p => `<div><span><b>${esc(p.name)}</b> <small class="mute">${esc(p.id)}</small></span><span class="mute" style="flex:none">${esc(p.time.slice(11))}</span><b class="tag ${ST[p.state][1]}">${ST[p.state][0]}</b></div>`).join('') || '<p class="mute">أضف موقع عمل، ثم أضف الموظفين.</p>';
+  $('log').innerHTML = r.log.map(x => `<tr><td>${esc(x.time)}<td>${esc(x.name)}<td>${esc(x.type)}<td>${esc(x.site)}<td>${esc([x.late ? `تأخير ${x.late} د` : '', x.early ? `خروج مبكر ${x.early} د` : '', x.how === 'يدوي' ? 'يدوي' : ''].filter(Boolean).join('، '))}`).join('') || none(5);
+  $('rej').innerHTML = r.rejected.map(x => `<tr><td>${esc(x.time)}<td>${esc(x.name)}<td>${esc(x.why)}<td>${esc(x.info)}`).join('') || none(4); }
+function draw() {
+  const sn = Object.fromEntries(data.sites.map(s => [s.id, s.name]));
+  $('empList').innerHTML = data.emps.map(e => `<div data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b> <small class="mute">${esc(e.id)}</small><br><small class="mute">${esc(e.start)} إلى ${esc(e.end)} · ${esc(e.sites.map(i => sn[i]).filter(Boolean).join('، '))}</small></span>${e.active ? '' : '<b class="tag r">موقوف</b>'}<b class="tag ${e.face ? 'g' : 'r'}">${e.face ? 'الوجه مسجل' : 'بدون وجه'}</b><button class="lite" data-do="edit">تعديل</button><button class="lite" data-do="face">${e.face ? 'تحديث الوجه' : 'تسجيل الوجه'}</button><button class="lite" data-do="pin">رمز جديد</button>${e.face ? '<button class="bad" data-do="wipe">حذف الوجه</button>' : ''}</div>`).join('') || '<p class="mute">لا يوجد موظفون بعد.</p>';
+  $('siteList').innerHTML = data.sites.map(s => `<div data-id="${esc(s.id)}"><span><b>${esc(s.name)}</b><br><small class="mute">النطاق ${esc(s.radius)} متر</small></span><a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">الخريطة</a><button class="lite" data-do="edit">تعديل</button><button class="bad" data-do="del">حذف</button></div>`).join('') || '<p class="mute">لا توجد مواقع بعد. ابدأ بإضافة موقع.</p>';
+  $('mEmp').innerHTML = data.emps.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.id)})</option>`).join('');
+}
+let isNew = false;
+function empForm(e) { isNew = !e; e ||= {id: '', name: '', job: '', start: '08:00', end: '17:00', sites: data.sites.length === 1 ? [data.sites[0].id] : [], active: true};
+  $('dEmpT').textContent = isNew ? 'إضافة موظف' : 'تعديل الموظف'; $('xId').value = e.id; $('xId').readOnly = !isNew; $('xName').value = e.name; $('xJob').value = e.job; $('xStart').value = e.start; $('xEnd').value = e.end; $('xActive').checked = e.active;
+  $('xSites').innerHTML = data.sites.map(s => `<label class="tick"><input type="checkbox" value="${esc(s.id)}" ${e.sites.includes(s.id) ? 'checked' : ''}>${esc(s.name)}</label>`).join(''); $('dEmp').showModal(); }
+$('addEmp').onclick = () => data.sites.length ? empForm() : say('أضف موقع عمل أولًا', 'err');
+$('fEmp').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const r = await api('saveEmp', {isNew, id: $('xId').value.trim(), name: $('xName').value, job: $('xJob').value, start: $('xStart').value, end: $('xEnd').value, active: $('xActive').checked, sites: [...$('xSites').querySelectorAll(':checked')].map(x => x.value)}); data = r; draw(); $('dEmp').close(); if (r.pin) pin(r.pin); else say('تم الحفظ', 'good'); }); };
+function pin(p) { $('pinOut').textContent = p; $('dPin').showModal(); }
+$('empList').onclick = ev => { const b = ev.target.closest('[data-do]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, e = data.emps.find(x => x.id === id), k = b.dataset.do;
+  if (k === 'edit') return empForm(e);
+  busy(b, async () => {
+    if (k === 'pin' && await ask('رمز جديد', `سيتوقف الرمز الحالي للموظف ${e.name}.`, 'إنشاء رمز')) pin((await api('resetPin', {id})).pin);
+    if (k === 'wipe' && await ask('حذف بصمة الوجه', `لن يستطيع ${e.name} التسجيل حتى تسجل وجهه من جديد.`, 'حذف')) { data = await api('delFace', {id}); draw(); }
+    if (k === 'face' && await ask('تسجيل وجه ' + e.name, 'يجب أن يكون الموظف أمامك الآن. يُحفظ قالب رقمي للوجه دون صورة، ويُستخدم للحضور والانصراف فقط، ويُحذف عند انتهاء الحاجة إليه.', 'ابدأ', 'شُرح ذلك للموظف ووافق عليه')) { const face = await scan(['right', 'left']); data = await api('saveFace', {id, face, consent: true}); draw(); say('تم تسجيل الوجه', 'good'); } }); };
+function siteForm(s) { editSite = s?.id || ''; $('sName').value = s?.name || ''; $('sPos').value = s ? `${s.lat}, ${s.lng}` : ''; $('sRad').value = s?.radius || 100; $('dSite').showModal(); }
+$('addSite').onclick = () => siteForm();
+$('sHere').onclick = e => busy(e.target, async () => { const p = await locate(); $('sPos').value = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`; say(`دقة القراءة ${Math.round(p.acc)} متر`, p.acc > 50 ? 'err' : 'good'); });
+$('fSite').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const m = $('sPos').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)\s*$/); if (!m) throw Error('اكتب الإحداثيات هكذا: 24.713600, 46.675300');
+  const r = await api('saveSite', {id: editSite, name: $('sName').value, lat: m[1], lng: m[2], radius: $('sRad').value}); data.sites = r.sites; draw(); $('dSite').close(); say('تم حفظ الموقع', 'good'); }); };
+$('siteList').onclick = ev => { const b = ev.target.closest('[data-do]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, s = data.sites.find(x => x.id === id); if (b.dataset.do === 'edit') return siteForm(s);
+  busy(b, async () => { if (await ask('حذف الموقع', `حذف «${s.name}»؟`, 'حذف')) { data.sites = (await api('delSite', {id})).sites; draw(); } }); };
+const hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+$('rTo').value = today(); $('rFrom').value = today().slice(0, 8) + '01';
+$('fRep').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { repRows = (await api('report', {from: $('rFrom').value, to: $('rTo').value})).rows; $('csv').disabled = !repRows.length;
+  $('rep').innerHTML = repRows.map(r => `<tr><td>${esc(r.id)}<td>${esc(r.name)}<td>${r.days}<td>${hm(r.mins)}<td>${r.late} د<td>${r.early} د<td>${r.missing}`).join('') || none(7); }); };
+$('csv').onclick = () => { const q = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const t = [['الرقم', 'الموظف', 'أيام الحضور', 'الساعات', 'التأخير بالدقائق', 'الخروج المبكر بالدقائق', 'حركات ناقصة'], ...repRows.map(r => [r.id, r.name, r.days, hm(r.mins), r.late, r.early, r.missing])].map(r => r.map(q).join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], {type: 'text/csv'})); a.download = `attendance_${$('rFrom').value}_${$('rTo').value}.csv`; a.click(); };
+$('fMan').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { await api('manual', {id: $('mEmp').value, type: $('mType').value, when: $('mWhen').value, note: $('mNote').value}); $('mNote').value = ''; say('تم حفظ الحركة', 'good'); }); };
+$('fPass').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { await api('adminPass', {old: $('pOld').value, pass: $('pNew').value}); e.target.reset(); say('تم تغيير كلمة المرور', 'good'); }); };
+
+/* استعادة الجلسة بعد تحديث الصفحة */
+{ let s = ''; try { s = sessionStorage.getItem('att') || ''; } catch {} if (s) { const [role, t] = s.split(' '); token = t; busy(null, () => enter(role)); } }
+</script>
+</body>
+</html>
