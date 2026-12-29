@@ -34,7 +34,7 @@ form,.stack{display:grid;gap:14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .narrow{max-width:430px;margin:auto}
 .mute{color:var(--mute)}
-.clock{font-size:60px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;direction:ltr}
+.clock{font-size:clamp(38px,12vw,56px);font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .big{min-height:84px;width:100%;font-size:25px;border-radius:14px}.big.go{background:var(--go)}.big.stop{background:var(--stop)}
 #msg{position:fixed;inset:auto 16px 20px;max-width:520px;margin:auto;padding:14px 18px;border-radius:10px;background:var(--ink);color:#fff;font-weight:500;z-index:9}
 #msg.err{background:var(--stop)}#msg.good{background:var(--go)}
@@ -60,7 +60,7 @@ dialog::backdrop{background:#0b1f4bcc}
 </style>
 </head>
 <body>
-<header><h1 id="title">الحضور والانصراف</h1><button id="exit" hidden>خروج</button></header>
+<header><h1 id="title">الحضور والانصراف</h1><button id="lang" lang="en">English</button><button id="exit" hidden>خروج</button></header>
 <main>
   <section id="login" class="narrow stack">
     <div><h2>تسجيل الدخول</h2><p class="mute">أدخل رقمك الوظيفي والرمز الذي استلمته من المدير.</p></div>
@@ -98,7 +98,7 @@ dialog::backdrop{background:#0b1f4bcc}
     </div>
     <div data-pane="more" class="two" style="gap:40px">
       <form id="fMan"><h2>تسجيل يدوي</h2><p class="mute">لتصحيح حركة منسية. تظهر في السجل بعلامة «يدوي».</p>
-        <label>الموظف<select id="mEmp" required></select></label><label>الحركة<select id="mType"><option>حضور<option>انصراف</select></label>
+        <label>الموظف<select id="mEmp" required></select></label><label>الحركة<select id="mType"><option value="حضور">حضور<option value="انصراف">انصراف</select></label>
         <label>التاريخ والوقت<input type="datetime-local" id="mWhen" required></label><label>السبب<input id="mNote" required maxlength="200"></label><button>حفظ الحركة</button></form>
       <form id="fPass"><h2>كلمة مرور المدير</h2><label>الحالية<input type="password" id="pOld" autocomplete="current-password" required></label><label>الجديدة (10 خانات على الأقل)<input type="password" id="pNew" autocomplete="new-password" minlength="10" required></label><button>تغيير</button></form>
     </div>
@@ -137,9 +137,41 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
 let token = '', skew = 0, me = null, data = {emps: [], sites: []}, tab = 'live', poll = 0, repRows = [], editSite = '';
 
+/* ---------- اللغة والوقت ---------- */
+const EN = {
+'الحضور والانصراف':'Attendance','خروج':'Sign out','تسجيل الدخول':'Sign in','أدخل رقمك الوظيفي والرمز الذي استلمته من المدير.':'Enter your employee number and the PIN your manager gave you.','الرقم الوظيفي':'Employee number','الرمز':'PIN','دخول':'Sign in',
+'يُقرأ موقعك وتعمل الكاميرا أثناء التسجيل فقط. لا تُحفظ صورتك.':'Your location and camera are used only while you clock in or out. Your photo is not saved.','آخر حركاتك':'Your recent records','الآن':'Now','الموظفون':'Employees','المواقع':'Sites','التقارير':'Reports','الإعدادات':'Settings',
+'في العمل':'At work','انصرفوا':'Left','لم يسجلوا':'Not clocked in','آخر الحركات':'Recent records','محاولات مرفوضة':'Rejected attempts','الوقت':'Time','الموظف':'Employee','الحركة':'Record','الموقع':'Site','ملاحظة':'Note','السبب':'Reason','التفاصيل':'Details',
+'إضافة موظف':'Add employee','مواقع العمل':'Work sites','إضافة موقع':'Add site','من':'From','إلى':'To','عرض التقرير':'Show report','تنزيل Excel (CSV)':'Download for Excel (CSV)','الرقم':'No.','أيام الحضور':'Days present','الساعات':'Hours','التأخير':'Late','خروج مبكر':'Left early','حركات ناقصة':'Missing records','التأخير بالدقائق':'Late (minutes)','الخروج المبكر بالدقائق':'Left early (minutes)',
+'تسجيل يدوي':'Manual record','لتصحيح حركة منسية. تظهر في السجل بعلامة «يدوي».':'Corrects a forgotten record. It is marked “Manual” in the log.','حضور':'Clock in','انصراف':'Clock out','التاريخ والوقت':'Date and time','حفظ الحركة':'Save record','كلمة مرور المدير':'Manager password','الحالية':'Current password','الجديدة (10 خانات على الأقل)':'New password (at least 10 characters)','تغيير':'Change',
+'الاسم':'Name','الوظيفة':'Job title','بداية الدوام':'Shift start','نهاية الدوام':'Shift end','مواقع العمل المسموحة':'Allowed work sites','الموظف فعال':'Employee is active','حفظ':'Save','إلغاء':'Cancel','موقع العمل':'Work site','اسم الموقع':'Site name','استخدم موقعي الحالي':'Use my current location','الإحداثيات (انسخها من خرائط Google)':'Coordinates (copy from Google Maps)','النطاق المسموح بالمتر':'Allowed radius in metres','المناسب عادةً 100 متر. النطاق الأصغر من 50 قد يرفض موظفين داخل المبنى.':'100 metres usually works. Below 50 may reject people who are inside the building.',
+'رمز دخول الموظف':'Employee PIN','سلّمه للموظف مباشرة. لن يظهر مرة أخرى.':'Give it directly to the employee. It will not be shown again.','تم':'Done','لم يوضع رابط الخادم في ملف index.html':'The server link is missing from index.html','تعذر الاتصال بالخادم. تحقق من الإنترنت.':'Could not reach the server. Check your internet connection.',
+'المتصفح لا يدعم تحديد الموقع':'This browser does not support location','تعذر تحديد موقعك. فعّل خدمة الموقع وحاول مرة أخرى.':'Could not find your location. Turn on location services and try again.','اسمح للمتصفح باستخدام الموقع من إعدادات الصفحة':'Allow location for this page in your browser settings','تعذر تحميل برنامج التعرف على الوجه':'Could not load face recognition','تعذر تحميل برنامج التعرف على الوجه. تحقق من الإنترنت.':'Could not load face recognition. Check your internet connection.',
+'جارٍ تجهيز الكاميرا…':'Starting the camera…','اسمح للمتصفح باستخدام الكاميرا من إعدادات الصفحة':'Allow the camera for this page in your browser settings','تعذر تشغيل الكاميرا':'Could not start the camera','أُلغي التحقق':'Check cancelled','انتهى وقت التحقق. حاول مرة أخرى.':'The check timed out. Try again.','يجب أن يظهر وجه واحد فقط':'Only one face should be visible','قرّب وجهك من الكاميرا':'Move closer to the camera','انظر إلى الكاميرا مباشرة':'Look straight at the camera','لف وجهك ببطء إلى يمينك':'Slowly turn your head to your right','لف وجهك ببطء إلى يسارك':'Slowly turn your head to your left','ارجع وانظر إلى الكاميرا':'Look back at the camera','تغيّر الوجه أثناء التحقق. حاول مرة أخرى.':'The face changed during the check. Try again.','تم التحقق من الحركة':'Movement confirmed',
+'الدوام':'Shift','آخر حركة:':'Last record:','لم تسجل أي حركة بعد':'No records yet','تسجيل حضور':'Clock in','تسجيل انصراف':'Clock out','بصمة وجهك غير مسجلة، راجع المدير':'Your face is not registered. See your manager.','تأخير':'Late','د':'min','متر':'m','لا توجد حركات بعد.':'No records yet.','جارٍ التحقق من موقعك…':'Checking your location…','جارٍ الحفظ…':'Saving…',
+'انصرف':'Left','لم يسجل':'Not clocked in','لا يوجد شيء بعد.':'Nothing yet.','أضف موقع عمل، ثم أضف الموظفين.':'Add a work site, then add employees.','يدوي':'Manual','، ':', ','وجه وموقع':'Face and location','موقوف':'Inactive','الوجه مسجل':'Face registered','بدون وجه':'No face','تعديل':'Edit','تحديث الوجه':'Update face','تسجيل الوجه':'Register face','رمز جديد':'New PIN','حذف الوجه':'Delete face','لا يوجد موظفون بعد.':'No employees yet.','النطاق':'Radius','الخريطة':'Map','حذف':'Delete','لا توجد مواقع بعد. ابدأ بإضافة موقع.':'No sites yet. Start by adding one.',
+'تعديل الموظف':'Edit employee','أضف موقع عمل أولًا':'Add a work site first','تم الحفظ':'Saved','الرمز الحالي سيتوقف عن العمل.':'The current PIN will stop working.','إنشاء رمز':'Create PIN','حذف بصمة الوجه':'Delete face data','لن يستطيع الموظف التسجيل حتى تسجل وجهه من جديد.':'The employee cannot clock in until the face is registered again.','تسجيل وجه الموظف':'Register the employee’s face','يجب أن يكون الموظف أمامك الآن. يُحفظ قالب رقمي للوجه دون صورة، ويُستخدم للحضور والانصراف فقط، ويُحذف عند انتهاء الحاجة إليه.':'The employee must be with you now. A numeric face template is saved, not a photo. It is used only for attendance and deleted when no longer needed.','ابدأ':'Start','شُرح ذلك للموظف ووافق عليه':'This was explained to the employee, who agreed','تم تسجيل الوجه':'Face registered','دقة القراءة بالمتر:':'Reading accuracy in metres:','اكتب الإحداثيات هكذا: 24.713600, 46.675300':'Write coordinates like this: 24.713600, 46.675300','تم حفظ الموقع':'Site saved','حذف الموقع':'Delete site','تم حفظ الحركة':'Record saved','تم تغيير كلمة المرور':'Password changed',
+/* رسائل الخادم */
+'طلب غير مسموح':'Request not allowed','حدث خطأ في الخادم. حاول مرة أخرى.':'Server error. Try again.','أدخل الرقم الوظيفي والرمز':'Enter your employee number and PIN','تم قفل الدخول 15 دقيقة بسبب محاولات خاطئة':'Sign-in is locked for 15 minutes after too many wrong attempts','الرقم الوظيفي أو الرمز غير صحيح':'Wrong employee number or PIN, or the account is inactive','انتهت الجلسة. سجّل الدخول مرة أخرى.':'Your session ended. Sign in again.','انتهت الجلسة':'Your session ended','تعذر قراءة الموقع':'Could not read your location','لم يحدد المدير موقع عمل لك':'Your manager has not assigned you a work site','لم تُسجَّل بصمة وجهك بعد. راجع المدير.':'Your face is not registered yet. See your manager.','انتهت مهلة التحقق. ابدأ من جديد.':'The check expired. Start again.','محاولات كثيرة غير مطابقة. انتظر 15 دقيقة أو راجع المدير.':'Too many failed matches. Wait 15 minutes or see your manager.','الوجه غير مطابق لصاحب الحساب. حسّن الإضاءة وحاول مرة أخرى.':'The face does not match this account. Improve the lighting and try again.','تغيرت حالتك. حدّث الصفحة وحاول مرة أخرى.':'Your status changed. Refresh the page and try again.','سجلت حركة قبل أقل من دقيقة':'You recorded less than a minute ago',
+'إحداثيات غير صحيحة':'Invalid coordinates','النطاق بين 20 و5000 متر':'The radius must be 20 to 5000 metres','الموقع مرتبط بموظفين. غيّر مواقعهم أولًا.':'Employees are assigned to this site. Change their sites first.','الرقم الوظيفي: أرقام أو حروف إنجليزية فقط':'Employee number: English letters and digits only','حدد بداية الدوام ونهايته':'Set the shift start and end','اختر موقع عمل واحدًا على الأقل':'Choose at least one work site','الرقم الوظيفي مستخدم':'This employee number is already used','الموظف غير موجود':'Employee not found','يجب أخذ موافقة الموظف أولًا':'Get the employee’s consent first','اختر نوع الحركة':'Choose the record type','حدد التاريخ والوقت':'Set the date and time','لا يمكن تسجيل وقت في المستقبل':'The time cannot be in the future','حدد فترة صحيحة':'Choose a valid period','كلمة المرور الحالية غير صحيحة':'The current password is wrong','كلمة المرور الجديدة 10 خانات على الأقل':'The new password needs at least 10 characters','النظام مشغول. حاول بعد لحظات.':'The system is busy. Try again shortly.','تعذر قراءة بصمة الوجه':'Could not read the face','أدخل اسم الموقع':'Enter the site name','أدخل الاسم':'Enter the name','أدخل سبب التعديل':'Enter the reason','دقة الموقع ضعيفة':'Weak location accuracy','خارج نطاق العمل':'Outside the work area','الوجه غير مطابق':'Face did not match'};
+const EN_RE = [
+  [/^دقة الموقع ضعيفة \((\d+) م\)\..*$/, 'Weak location accuracy ($1 m). Turn on precise location and move to an open area.'],
+  [/^أنت خارج نطاق العمل\. تبعد (\d+) م عن (.+)، والمسموح (\d+) م\.$/, 'You are outside the work area. You are $1 m from $2; the limit is $3 m.'],
+  [/^هذا الوجه مسجل للموظف رقم (.+)$/, 'This face is already registered to employee $1'],
+  [/^(.+) - (\d+) م$/, '$1 - $2 m'], [/^(\d+) م$/, '$1 m']];
+let lang = 'ar'; try { if (localStorage.getItem('att_lang') === 'en') lang = 'en'; } catch {}
+function T(x) { x = String(x ?? ''); if (lang === 'ar') return x; if (Object.hasOwn(EN, x)) return EN[x]; for (const [re, to] of EN_RE) if (re.test(x)) return x.replace(re, to); return x; }
+const h12 = x => { const m = /^(\d\d):(\d\d)$/.exec(x || ''); return m ? `${m[1] % 12 || 12}:${m[2]} ${lang === 'ar' ? (m[1] < 12 ? 'ص' : 'م') : (m[1] < 12 ? 'AM' : 'PM')}` : ''; };
+const st = x => x ? `${x.slice(0, 10)} ${h12(x.slice(11))}` : '';
+const fixed = []; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => /SCRIPT|STYLE/.test(n.parentNode.tagName) || n.parentNode.id === 'lang' || !/[\u0600-\u06ff]/.test(n.data) ? 2 : 1); while (w.nextNode()) fixed.push([w.currentNode, w.currentNode.data.trim()]); }
+function applyLang() { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = T('الحضور والانصراف'); fixed.forEach(([n, a]) => n.data = T(a)); $('lang').textContent = lang === 'ar' ? 'English' : 'العربية'; $('lang').lang = lang === 'ar' ? 'en' : 'ar'; }
+$('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('att_lang', lang); } catch {} applyLang(); $('msg').hidden = true;
+  if (!$('emp').hidden) { tick(); busy($('lang'), home); } else if (!$('admin').hidden) { drawRep(); busy($('lang'), () => go(tab)); } };
+applyLang();
+
 /* ---------- عام ---------- */
 let msgT;
-function say(text, kind = '') { const m = $('msg'); m.textContent = text; m.className = kind; m.hidden = false;
+function say(text, kind = '') { const m = $('msg'); m.textContent = T(text); m.className = kind; m.hidden = false;
   const open = document.querySelector('dialog[open]'); (open || document.body).append(m);
   clearTimeout(msgT); msgT = setTimeout(() => m.hidden = true, 6500); }
 async function api(a, body = {}) {
@@ -155,12 +187,13 @@ function store(v) { try { v ? sessionStorage.setItem('att', v) : sessionStorage.
 function leave() { token = ''; store(''); clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); show('login'); }
 function show(id) { for (const x of ['login', 'emp', 'admin']) $(x).hidden = x !== id; $('exit').hidden = id === 'login'; }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('dialog').close(); $('pinOut').textContent = ''; });
-function ask(title, text, yes, tick = '') { return new Promise(done => { $('askT').textContent = title; $('askP').textContent = text; $('askY').textContent = yes; $('askCT').textContent = tick; $('askL').hidden = !tick; $('askC').checked = false; $('askY').disabled = !!tick;
+function ask(title, text, yes, tick = '') { return new Promise(done => { $('askT').textContent = T(title); $('askP').textContent = T(text); $('askY').textContent = T(yes); $('askCT').textContent = T(tick); $('askL').hidden = !tick; $('askC').checked = false; $('askY').disabled = !!tick;
   $('askC').onchange = () => $('askY').disabled = !$('askC').checked; const d = $('dAsk'); let v = false; $('askY').onclick = () => { v = true; d.close(); }; $('askN').onclick = () => d.close(); d.onclose = () => done(v); d.showModal(); }); }
 const now = () => new Date(Date.now() + skew);
-const f = (o) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', {timeZone: 'Asia/Riyadh', ...o});
+const f = (o) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US', {timeZone: 'Asia/Riyadh', ...o});
 const today = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Riyadh'}).format(now());
-setInterval(() => { if ($('emp').hidden) return; $('clock').textContent = new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Riyadh', timeStyle: 'medium'}).format(now()); $('date').textContent = f({dateStyle: 'full'}).format(now()); }, 500);
+function tick() { if ($('emp').hidden) return; $('clock').textContent = f({hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true}).format(now()); $('date').textContent = f({dateStyle: 'full'}).format(now()); }
+setInterval(tick, 500);
 
 $('fLogin').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
   const r = await api('login', {id: $('uid').value.trim(), pin: $('pin').value}); token = r.t; $('pin').value = ''; store(r.role + ' ' + r.t); await enter(r.role); }); };
@@ -184,7 +217,7 @@ const dist = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
 /* نسبة موضع الأنف بين طرفي الوجه: نحو 0.5 للأمام، وتقل عند الالتفات لليمين */
 function yaw(l) { const p = l.positions; return (p[30].x - p[0].x) / (p[16].x - p[0].x); }
 async function scan(steps) {
-  const d = $('dCam'), v = $('video'), tip = t => $('tip').textContent = t; let stream, stop = false;
+  const d = $('dCam'), v = $('video'), tip = t => $('tip').textContent = T(t); let stream, stop = false;
   $('camStop').onclick = () => d.close(); d.onclose = () => stop = true;
   tip('جارٍ تجهيز الكاميرا…'); d.showModal();
   try {
@@ -213,17 +246,17 @@ async function scan(steps) {
 
 /* ---------- الموظف ---------- */
 async function home() {
-  me = await api('me'); skew = me.now - Date.now(); $('title').textContent = 'الحضور والانصراف';
-  $('eName').textContent = me.name; $('eInfo').textContent = [me.job, `الدوام ${me.start} إلى ${me.end}`, me.sites.join('، ')].filter(Boolean).join(' · ');
-  $('eLast').textContent = me.lastType ? `آخر حركة: ${me.lastType} ${me.lastTime}` : 'لم تسجل أي حركة بعد';
-  $('punch').textContent = me.hasFace ? 'تسجيل ' + me.next : 'بصمة وجهك غير مسجلة، راجع المدير'; $('punch').className = 'big ' + (me.next === 'حضور' ? 'go' : 'stop'); $('punch').disabled = !me.hasFace;
-  const h = await api('history'); $('eHist').innerHTML = h.rows.map(r => `<div><span>${esc(r.time)}<br><small class="mute">${esc(r.site)}</small></span><b class="tag ${r.type === 'حضور' ? 'g' : ''}">${esc(r.type)}</b>${r.late ? `<b class="tag r">تأخير ${esc(r.late)} د</b>` : ''}</div>`).join('') || '<p class="mute">لا توجد حركات بعد.</p>';
+  me = await api('me'); skew = me.now - Date.now();
+  $('eName').textContent = me.name; $('eInfo').textContent = [me.job, `${T('الدوام')} ${h12(me.start)} – ${h12(me.end)}`, me.sites.join(T('، '))].filter(Boolean).join(' · ');
+  $('eLast').textContent = me.lastType ? `${T('آخر حركة:')} ${T(me.lastType)} ${st(me.lastTime)}` : T('لم تسجل أي حركة بعد');
+  $('punch').textContent = T(me.hasFace ? 'تسجيل ' + me.next : 'بصمة وجهك غير مسجلة، راجع المدير'); $('punch').className = 'big ' + (me.next === 'حضور' ? 'go' : 'stop'); $('punch').disabled = !me.hasFace;
+  const h = await api('history'); $('eHist').innerHTML = h.rows.map(r => `<div><span>${esc(st(r.time))}<br><small class="mute">${esc(r.site)}</small></span><b class="tag ${r.type === 'حضور' ? 'g' : ''}">${esc(T(r.type))}</b>${r.late ? `<b class="tag r">${T('تأخير')} ${esc(r.late)} ${T('د')}</b>` : ''}</div>`).join('') || `<p class="mute">${T('لا توجد حركات بعد.')}</p>`;
 }
 $('punch').onclick = async () => { const b = $('punch'), old = b.textContent; b.disabled = true;
-  try { b.textContent = 'جارٍ التحقق من موقعك…'; const c = await api('start', {pos: await locate()});
-    const face = await scan(c.steps); b.textContent = 'جارٍ الحفظ…';
+  try { b.textContent = T('جارٍ التحقق من موقعك…'); const c = await api('start', {pos: await locate()});
+    const face = await scan(c.steps); b.textContent = T('جارٍ الحفظ…');
     const r = await api('punch', {nonce: c.nonce, type: c.type, face, pos: await locate()});
-    say(`تم تسجيل ${r.type} ${r.time.slice(11)} في ${r.site}` + (r.late ? `، بتأخير ${r.late} دقيقة` : ''), 'good');
+    say(lang === 'ar' ? `تم تسجيل ${r.type} ${h12(r.time.slice(11))} في ${r.site}` + (r.late ? `، بتأخير ${r.late} دقيقة` : '') : `${r.type === 'حضور' ? 'Clocked in' : 'Clocked out'} at ${h12(r.time.slice(11))}, ${r.site}` + (r.late ? `, ${r.late} min late` : ''), 'good');
   } catch (e) { say(e.message, 'err'); }
   b.textContent = old; b.disabled = false; if (token) home().catch(e => say(e.message, 'err')); };
 
@@ -232,21 +265,21 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => busy(null
 async function go(t) { tab = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
   if (t === 'live') await live(); else if (t !== 'report') { data = await api('emps'); draw(); } }
 const ST = {in: ['في العمل', 'g'], out: ['انصرف', ''], none: ['لم يسجل', 'r']};
-const none = n => `<tr><td colspan="${n}" class="mute">لا يوجد شيء بعد.</td></tr>`;
+const none = n => `<tr><td colspan="${n}" class="mute">${T('لا يوجد شيء بعد.')}</td></tr>`;
 async function live() { const r = await api('live'); skew = r.now - Date.now(); const c = s => r.people.filter(p => p.state === s).length;
   $('nIn').textContent = c('in'); $('nOut').textContent = c('out'); $('nNone').textContent = c('none');
-  $('people').innerHTML = r.people.map(p => `<div><span><b>${esc(p.name)}</b> <small class="mute">${esc(p.id)}</small></span><span class="mute" style="flex:none">${esc(p.time.slice(11))}</span><b class="tag ${ST[p.state][1]}">${ST[p.state][0]}</b></div>`).join('') || '<p class="mute">أضف موقع عمل، ثم أضف الموظفين.</p>';
-  $('log').innerHTML = r.log.map(x => `<tr><td>${esc(x.time)}<td>${esc(x.name)}<td>${esc(x.type)}<td>${esc(x.site)}<td>${esc([x.late ? `تأخير ${x.late} د` : '', x.early ? `خروج مبكر ${x.early} د` : '', x.how === 'يدوي' ? 'يدوي' : ''].filter(Boolean).join('، '))}`).join('') || none(5);
-  $('rej').innerHTML = r.rejected.map(x => `<tr><td>${esc(x.time)}<td>${esc(x.name)}<td>${esc(x.why)}<td>${esc(x.info)}`).join('') || none(4); }
+  $('people').innerHTML = r.people.map(p => `<div><span><b>${esc(p.name)}</b> <small class="mute">${esc(p.id)}</small></span><span class="mute" style="flex:none">${esc(h12(p.time.slice(11)))}</span><b class="tag ${ST[p.state][1]}">${T(ST[p.state][0])}</b></div>`).join('') || `<p class="mute">${T('أضف موقع عمل، ثم أضف الموظفين.')}</p>`;
+  $('log').innerHTML = r.log.map(x => `<tr><td>${esc(st(x.time))}<td>${esc(x.name)}<td>${esc(T(x.type))}<td>${esc(x.site)}<td>${esc([x.late ? `${T('تأخير')} ${x.late} ${T('د')}` : '', x.early ? `${T('خروج مبكر')} ${x.early} ${T('د')}` : '', x.how === 'يدوي' ? T('يدوي') : ''].filter(Boolean).join(T('، ')))}`).join('') || none(5);
+  $('rej').innerHTML = r.rejected.map(x => `<tr><td>${esc(st(x.time))}<td>${esc(x.name)}<td>${esc(T(x.why))}<td>${esc(T(x.info))}`).join('') || none(4); }
 function draw() {
   const sn = Object.fromEntries(data.sites.map(s => [s.id, s.name]));
-  $('empList').innerHTML = data.emps.map(e => `<div data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b> <small class="mute">${esc(e.id)}</small><br><small class="mute">${esc(e.start)} إلى ${esc(e.end)} · ${esc(e.sites.map(i => sn[i]).filter(Boolean).join('، '))}</small></span>${e.active ? '' : '<b class="tag r">موقوف</b>'}<b class="tag ${e.face ? 'g' : 'r'}">${e.face ? 'الوجه مسجل' : 'بدون وجه'}</b><button class="lite" data-do="edit">تعديل</button><button class="lite" data-do="face">${e.face ? 'تحديث الوجه' : 'تسجيل الوجه'}</button><button class="lite" data-do="pin">رمز جديد</button>${e.face ? '<button class="bad" data-do="wipe">حذف الوجه</button>' : ''}</div>`).join('') || '<p class="mute">لا يوجد موظفون بعد.</p>';
-  $('siteList').innerHTML = data.sites.map(s => `<div data-id="${esc(s.id)}"><span><b>${esc(s.name)}</b><br><small class="mute">النطاق ${esc(s.radius)} متر</small></span><a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">الخريطة</a><button class="lite" data-do="edit">تعديل</button><button class="bad" data-do="del">حذف</button></div>`).join('') || '<p class="mute">لا توجد مواقع بعد. ابدأ بإضافة موقع.</p>';
+  $('empList').innerHTML = data.emps.map(e => `<div data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b> <small class="mute">${esc(e.id)}</small><br><small class="mute">${esc(h12(e.start))} – ${esc(h12(e.end))} · ${esc(e.sites.map(i => sn[i]).filter(Boolean).join(T('، ')))}</small></span>${e.active ? '' : `<b class="tag r">${T('موقوف')}</b>`}<b class="tag ${e.face ? 'g' : 'r'}">${T(e.face ? 'الوجه مسجل' : 'بدون وجه')}</b><button class="lite" data-do="edit">${T('تعديل')}</button><button class="lite" data-do="face">${T(e.face ? 'تحديث الوجه' : 'تسجيل الوجه')}</button><button class="lite" data-do="pin">${T('رمز جديد')}</button>${e.face ? `<button class="bad" data-do="wipe">${T('حذف الوجه')}</button>` : ''}</div>`).join('') || `<p class="mute">${T('لا يوجد موظفون بعد.')}</p>`;
+  $('siteList').innerHTML = data.sites.map(s => `<div data-id="${esc(s.id)}"><span><b>${esc(s.name)}</b><br><small class="mute">${T('النطاق')} ${esc(s.radius)} ${T('متر')}</small></span><a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">${T('الخريطة')}</a><button class="lite" data-do="edit">${T('تعديل')}</button><button class="bad" data-do="del">${T('حذف')}</button></div>`).join('') || `<p class="mute">${T('لا توجد مواقع بعد. ابدأ بإضافة موقع.')}</p>`;
   $('mEmp').innerHTML = data.emps.map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.id)})</option>`).join('');
 }
 let isNew = false;
 function empForm(e) { isNew = !e; e ||= {id: '', name: '', job: '', start: '08:00', end: '17:00', sites: data.sites.length === 1 ? [data.sites[0].id] : [], active: true};
-  $('dEmpT').textContent = isNew ? 'إضافة موظف' : 'تعديل الموظف'; $('xId').value = e.id; $('xId').readOnly = !isNew; $('xName').value = e.name; $('xJob').value = e.job; $('xStart').value = e.start; $('xEnd').value = e.end; $('xActive').checked = e.active;
+  $('dEmpT').textContent = T(isNew ? 'إضافة موظف' : 'تعديل الموظف'); $('xId').value = e.id; $('xId').readOnly = !isNew; $('xName').value = e.name; $('xJob').value = e.job; $('xStart').value = e.start; $('xEnd').value = e.end; $('xActive').checked = e.active;
   $('xSites').innerHTML = data.sites.map(s => `<label class="tick"><input type="checkbox" value="${esc(s.id)}" ${e.sites.includes(s.id) ? 'checked' : ''}>${esc(s.name)}</label>`).join(''); $('dEmp').showModal(); }
 $('addEmp').onclick = () => data.sites.length ? empForm() : say('أضف موقع عمل أولًا', 'err');
 $('fEmp').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const r = await api('saveEmp', {isNew, id: $('xId').value.trim(), name: $('xName').value, job: $('xJob').value, start: $('xStart').value, end: $('xEnd').value, active: $('xActive').checked, sites: [...$('xSites').querySelectorAll(':checked')].map(x => x.value)}); data = r; draw(); $('dEmp').close(); if (r.pin) pin(r.pin); else say('تم الحفظ', 'good'); }); };
@@ -254,22 +287,23 @@ function pin(p) { $('pinOut').textContent = p; $('dPin').showModal(); }
 $('empList').onclick = ev => { const b = ev.target.closest('[data-do]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, e = data.emps.find(x => x.id === id), k = b.dataset.do;
   if (k === 'edit') return empForm(e);
   busy(b, async () => {
-    if (k === 'pin' && await ask('رمز جديد', `سيتوقف الرمز الحالي للموظف ${e.name}.`, 'إنشاء رمز')) pin((await api('resetPin', {id})).pin);
-    if (k === 'wipe' && await ask('حذف بصمة الوجه', `لن يستطيع ${e.name} التسجيل حتى تسجل وجهه من جديد.`, 'حذف')) { data = await api('delFace', {id}); draw(); }
-    if (k === 'face' && await ask('تسجيل وجه ' + e.name, 'يجب أن يكون الموظف أمامك الآن. يُحفظ قالب رقمي للوجه دون صورة، ويُستخدم للحضور والانصراف فقط، ويُحذف عند انتهاء الحاجة إليه.', 'ابدأ', 'شُرح ذلك للموظف ووافق عليه')) { const face = await scan(['right', 'left']); data = await api('saveFace', {id, face, consent: true}); draw(); say('تم تسجيل الوجه', 'good'); } }); };
+    if (k === 'pin' && await ask('رمز جديد', 'الرمز الحالي سيتوقف عن العمل.', 'إنشاء رمز')) pin((await api('resetPin', {id})).pin);
+    if (k === 'wipe' && await ask('حذف بصمة الوجه', 'لن يستطيع الموظف التسجيل حتى تسجل وجهه من جديد.', 'حذف')) { data = await api('delFace', {id}); draw(); }
+    if (k === 'face' && await ask('تسجيل وجه الموظف', 'يجب أن يكون الموظف أمامك الآن. يُحفظ قالب رقمي للوجه دون صورة، ويُستخدم للحضور والانصراف فقط، ويُحذف عند انتهاء الحاجة إليه.', 'ابدأ', 'شُرح ذلك للموظف ووافق عليه')) { const face = await scan(['right', 'left']); data = await api('saveFace', {id, face, consent: true}); draw(); say('تم تسجيل الوجه', 'good'); } }); };
 function siteForm(s) { editSite = s?.id || ''; $('sName').value = s?.name || ''; $('sPos').value = s ? `${s.lat}, ${s.lng}` : ''; $('sRad').value = s?.radius || 100; $('dSite').showModal(); }
 $('addSite').onclick = () => siteForm();
-$('sHere').onclick = e => busy(e.target, async () => { const p = await locate(); $('sPos').value = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`; say(`دقة القراءة ${Math.round(p.acc)} متر`, p.acc > 50 ? 'err' : 'good'); });
+$('sHere').onclick = e => busy(e.target, async () => { const p = await locate(); $('sPos').value = `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`; say(`${T('دقة القراءة بالمتر:')} ${Math.round(p.acc)}`, p.acc > 50 ? 'err' : 'good'); });
 $('fSite').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const m = $('sPos').value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)\s*$/); if (!m) throw Error('اكتب الإحداثيات هكذا: 24.713600, 46.675300');
   const r = await api('saveSite', {id: editSite, name: $('sName').value, lat: m[1], lng: m[2], radius: $('sRad').value}); data.sites = r.sites; draw(); $('dSite').close(); say('تم حفظ الموقع', 'good'); }); };
 $('siteList').onclick = ev => { const b = ev.target.closest('[data-do]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, s = data.sites.find(x => x.id === id); if (b.dataset.do === 'edit') return siteForm(s);
-  busy(b, async () => { if (await ask('حذف الموقع', `حذف «${s.name}»؟`, 'حذف')) { data.sites = (await api('delSite', {id})).sites; draw(); } }); };
+  busy(b, async () => { if (await ask('حذف الموقع', s.name, 'حذف')) { data.sites = (await api('delSite', {id})).sites; draw(); } }); };
 const hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 $('rTo').value = today(); $('rFrom').value = today().slice(0, 8) + '01';
 $('fRep').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { repRows = (await api('report', {from: $('rFrom').value, to: $('rTo').value})).rows; $('csv').disabled = !repRows.length;
-  $('rep').innerHTML = repRows.map(r => `<tr><td>${esc(r.id)}<td>${esc(r.name)}<td>${r.days}<td>${hm(r.mins)}<td>${r.late} د<td>${r.early} د<td>${r.missing}`).join('') || none(7); }); };
+  drawRep(true); }); };
+function drawRep(all) { $('rep').innerHTML = repRows.map(r => `<tr><td>${esc(r.id)}<td>${esc(r.name)}<td>${r.days}<td>${hm(r.mins)}<td>${r.late} ${T('د')}<td>${r.early} ${T('د')}<td>${r.missing}`).join('') || (all ? none(7) : ''); }
 $('csv').onclick = () => { const q = v => { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const t = [['الرقم', 'الموظف', 'أيام الحضور', 'الساعات', 'التأخير بالدقائق', 'الخروج المبكر بالدقائق', 'حركات ناقصة'], ...repRows.map(r => [r.id, r.name, r.days, hm(r.mins), r.late, r.early, r.missing])].map(r => r.map(q).join(',')).join('\r\n');
+  const t = [['الرقم', 'الموظف', 'أيام الحضور', 'الساعات', 'التأخير بالدقائق', 'الخروج المبكر بالدقائق', 'حركات ناقصة'].map(T), ...repRows.map(r => [r.id, r.name, r.days, hm(r.mins), r.late, r.early, r.missing])].map(r => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], {type: 'text/csv'})); a.download = `attendance_${$('rFrom').value}_${$('rTo').value}.csv`; a.click(); };
 $('fMan').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { await api('manual', {id: $('mEmp').value, type: $('mType').value, when: $('mWhen').value, note: $('mNote').value}); $('mNote').value = ''; say('تم حفظ الحركة', 'good'); }); };
 $('fPass').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { await api('adminPass', {old: $('pOld').value, pass: $('pNew').value}); e.target.reset(); say('تم تغيير كلمة المرور', 'good'); }); };
