@@ -24,7 +24,9 @@ button,input,select{font:inherit;min-height:46px;border-radius:8px}
 button{border:0;background:var(--navy);color:#fff;font-weight:700;padding:8px 20px;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
 button.lite{background:var(--soft);color:var(--navy)}button.bad{background:#fbe9e7;color:var(--stop)}
-header button{background:#24407f}
+header button{background:#24407f}#bell{position:relative;padding:0;width:46px;flex:none;display:grid;place-items:center}#bell svg{width:25px;height:25px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bellN{position:absolute;top:-6px;inset-inline-end:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#e0322b;color:#fff;font-size:13px;line-height:22px}.slim{display:none}
+@media(max-width:480px){header{gap:8px}header h1{font-size:17px}header button{padding:8px 12px}#bell{padding:0}.wide{display:none}.slim{display:inline}}
+.note{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.note::before{content:'';width:10px;height:10px;border-radius:50%;margin-top:8px;background:transparent}.note.new::before{background:#e0322b}.note.new b{color:var(--navy)}.note small{display:block;color:var(--mute)}#notes{max-height:60vh;overflow:auto}
 input,select{width:100%;border:1px solid #8b96ad;padding:8px 12px;background:#fff;color:var(--ink)}
 :focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
 label{display:grid;gap:4px;font-weight:500}
@@ -41,9 +43,9 @@ form,.stack{display:grid;gap:14px}
 .tabs{display:flex;overflow-x:auto;gap:4px;border-bottom:2px solid var(--line);margin-bottom:22px}
 .tabs button{background:none;color:var(--mute);border-radius:8px 8px 0 0;flex:none}
 .tabs [aria-selected=true]{background:var(--navy);color:#fff}
-.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:12px;overflow:hidden;color:#fff;margin-bottom:22px}
+.sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:12px;overflow:hidden;color:#fff;margin-bottom:22px}
 .sum div{padding:14px 16px}.sum b{display:block;font-size:40px;line-height:1.1}
-@media(max-width:560px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.sum div:last-child{grid-column:1/-1}}.tag.p{background:#ece5f7;color:#46307a}
 .pw{position:relative;display:block}.pw input{padding-right:54px}[dir=rtl] .pw input{padding:8px 12px 8px 54px;text-align:right}.pw button{position:absolute;inset-block:0;inset-inline-end:0;width:48px;padding:0;background:none;color:var(--mute);display:grid;place-items:center}.pw svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pw [aria-pressed=true]{color:var(--navy)}.pw [aria-pressed=false] .off{display:none}
 .day{border-top:3px solid var(--navy);padding:14px 0 22px;break-inside:avoid}.day h3{margin-bottom:6px}.day .row{gap:6px;margin-bottom:8px}.day td,.day th{padding:7px 8px}.day td:first-child,.day td:nth-child(2){white-space:nowrap}.link{background:none;color:var(--navy);padding:0;min-height:32px;text-decoration:underline;text-align:start}
 @media print{header,.tabs,#fRep,.noprint,#msg{display:none!important}main{max-width:none;padding:0}.scroll{overflow:visible}body{font-size:12px}.link{text-decoration:none;color:inherit}}
@@ -68,7 +70,7 @@ dialog::backdrop{background:#0b1f4bcc}
 </style>
 </head>
 <body>
-<header><h1 id="title">الحضور والانصراف</h1><button id="lang" lang="en">English</button><button id="exit" hidden>خروج</button></header>
+<header><h1 id="title">الحضور والانصراف</h1><button id="bell" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><b id="bellN" hidden></b></button><button id="lang" lang="en">English</button><button id="exit" hidden>خروج</button></header>
 <main>
   <section id="login" class="narrow stack">
     <div><h2>تسجيل الدخول</h2><p class="mute">أدخل رقمك الوظيفي والرمز الذي استلمته من المدير.</p></div>
@@ -89,27 +91,33 @@ dialog::backdrop{background:#0b1f4bcc}
     <button class="big" id="punch"></button>
     <button class="big" id="punch2" hidden></button>
     <p class="mute">يُقرأ موقعك وتعمل الكاميرا أثناء التسجيل فقط. لا تُحفظ صورتك.</p>
+    <div class="row"><h3 style="margin-inline-end:auto">الإجازات</h3><button class="lite" id="askL2">طلب إجازة</button></div><p id="eBal"></p><div class="list" id="eLeaves"></div>
     <h3>آخر حركاتك</h3><div class="list" id="eHist"></div>
   </section>
 
   <section id="admin" hidden>
     <div class="tabs" role="tablist">
-      <button role="tab" data-tab="live">الآن</button><button role="tab" data-tab="emps">الموظفون</button><button role="tab" data-tab="sites">المواقع</button><button role="tab" data-tab="report">التقارير</button><button role="tab" data-tab="more">الإعدادات</button>
+      <button role="tab" data-tab="live">الآن</button><button role="tab" data-tab="emps">الموظفون</button><button role="tab" data-tab="sites">المواقع</button><button role="tab" data-tab="leaves">الإجازات</button><button role="tab" data-tab="report">التقارير</button><button role="tab" data-tab="more">الإعدادات</button>
     </div>
     <div data-pane="live" class="stack">
-      <div class="sum"><div style="background:var(--go)"><b id="nIn">0</b>في العمل</div><div style="background:var(--sun);color:#3a2c00"><b id="nBreak">0</b>في الاستراحة</div><div style="background:var(--navy)"><b id="nOut">0</b>انصرفوا</div><div style="background:var(--stop)"><b id="nNone">0</b>لم يسجلوا</div></div>
+      <div class="sum"><div style="background:var(--go)"><b id="nIn">0</b>في العمل</div><div style="background:var(--sun);color:#3a2c00"><b id="nBreak">0</b>في الاستراحة</div><div style="background:var(--navy)"><b id="nOut">0</b>انصرفوا</div><div style="background:#5b3f8c"><b id="nLeave">0</b>في إجازة</div><div style="background:var(--stop)"><b id="nNone">0</b>لم يسجلوا</div></div>
       <div class="list" id="people"></div>
       <h2>آخر الحركات</h2><div class="scroll"><table><thead><tr><th>الوقت<th>الموظف<th>الحركة<th>الموقع<th>ملاحظة</thead><tbody id="log"></tbody></table></div>
       <h2>محاولات مرفوضة</h2><div class="scroll"><table><thead><tr><th>الوقت<th>الموظف<th>السبب<th>التفاصيل</thead><tbody id="rej"></tbody></table></div>
     </div>
     <div data-pane="emps"><div class="row"><h2 style="margin-inline-end:auto">الموظفون</h2><button id="addEmp">إضافة موظف</button></div><div class="list" id="empList"></div></div>
     <div data-pane="sites"><div class="row"><h2 style="margin-inline-end:auto">مواقع العمل</h2><button id="addSite">إضافة موقع</button></div><div class="list" id="siteList"></div></div>
+    <div data-pane="leaves" class="stack">
+      <div class="row"><h2 style="margin-inline-end:auto">أرصدة الإجازات</h2><label class="row" style="flex-wrap:nowrap">السنة<select id="lYear"></select></label><button id="addLv">إضافة إجازة لموظف</button></div>
+      <div class="scroll"><table><thead><tr><th>الموظف<th>الرصيد السنوي<th>المستخدم<th>المتبقي<th>قيد الانتظار<th>مرضية<th>طارئة<th>بدون راتب<th>أخرى</thead><tbody id="bal"></tbody></table></div>
+      <p class="mute">الأيام تشمل نهاية الأسبوع. يُخصم من الرصيد نوع «سنوية» فقط. لتغيير رصيد موظف: الموظفون، ثم تعديل.</p>
+      <h2>طلبات الإجازة</h2><div class="list" id="leaveList"></div></div>
     <div data-pane="report" class="stack">
       <form id="fRep"><div class="row" id="quick"><button type="button" class="lite" data-q="day">اليوم</button><button type="button" class="lite" data-q="yest">أمس</button><button type="button" class="lite" data-q="week">هذا الأسبوع</button><button type="button" class="lite" data-q="last">الأسبوع الماضي</button><button type="button" class="lite" data-q="month">هذا الشهر</button></div>
         <div class="two" style="align-items:end"><label>الموظف<select id="rEmp"></select></label><label>من<input type="date" id="rFrom" required></label><label>إلى<input type="date" id="rTo" required></label><button>عرض التقرير</button></div></form>
       <div id="repOut" class="stack" hidden><h2 id="repT"></h2>
         <div class="row noprint"><button type="button" class="lite" id="csv">تنزيل الملخص (Excel)</button><button type="button" class="lite" id="csv2">تنزيل كل الحركات (Excel)</button><button type="button" class="lite" id="print">طباعة أو حفظ PDF</button></div>
-        <div class="scroll"><table><thead><tr><th>الرقم<th>الموظف<th>أيام الحضور<th>الساعات<th>الاستراحة<th>تجاوز الاستراحة<th>التأخير<th>خروج مبكر<th>انصراف تلقائي<th>حركات ناقصة</thead><tbody id="rep"></tbody></table></div>
+        <div class="scroll"><table><thead><tr><th>الرقم<th>الموظف<th>أيام الحضور<th>أيام الإجازة<th>الساعات<th>الاستراحة<th>تجاوز الاستراحة<th>التأخير<th>خروج مبكر<th>انصراف تلقائي<th>حركات ناقصة</thead><tbody id="rep"></tbody></table></div>
         <p class="mute noprint" id="repHint">اضغط اسم الموظف لعرض تفاصيل كل يوم.</p>
         <div id="days"></div></div>
     </div>
@@ -131,6 +139,7 @@ dialog::backdrop{background:#0b1f4bcc}
   <div><h3>مواقع العمل المسموحة</h3><div id="xSites"></div></div>
   <label>ساعات الدوام اليومية<input id="xHours" type="number" inputmode="decimal" min="1" max="16" step="0.5" placeholder="8"></label>
   <p class="mute">إذا نسي الموظف الانصراف، يُسجَّل تلقائيًا عند اكتمال هذه الساعات دون الاستراحة. اتركها فارغة لإيقاف ذلك.</p>
+  <label>رصيد الإجازة السنوية (يوم)<input id="xQuota" type="number" inputmode="decimal" min="0" max="365" step="0.5" placeholder="21"></label>
   <label>متى يُطلب الوجه<select id="xVer"><option value="always">عند كل حركة (الأقوى)<option value="daily">أول حركة في اليوم فقط<option value="none">لا يُطلب الوجه: رمز وموقع فقط</select></label>
   <label class="tick"><input type="checkbox" id="xActive">الموظف فعال</label>
   <div class="row"><button>حفظ</button><button type="button" class="lite" data-close>إلغاء</button></div></form></dialog>
@@ -147,6 +156,17 @@ dialog::backdrop{background:#0b1f4bcc}
 
 <dialog id="dAsk"><div class="stack"><h2 id="askT"></h2><p id="askP"></p><label class="tick" id="askL"><input type="checkbox" id="askC"><span id="askCT"></span></label><div class="row"><button id="askY"></button><button class="lite" id="askN">إلغاء</button></div></div></dialog>
 
+<dialog id="dBell"><div class="stack"><h2>الإشعارات</h2><div id="notes"></div><button class="lite" data-close>إغلاق</button></div></dialog>
+
+<dialog id="dLeave"><form id="fLeave"><h2 id="lvT">طلب إجازة</h2>
+  <label id="lEmpL" hidden>الموظف<select id="lEmp"></select></label>
+  <label>نوع الإجازة<select id="lType"><option value="سنوية">سنوية<option value="مرضية">مرضية<option value="طارئة">طارئة<option value="بدون راتب">بدون راتب<option value="أخرى">أخرى</select></label>
+  <div class="two"><label>من<input type="date" id="lFrom" required></label><label>إلى<input type="date" id="lTo" required></label></div>
+  <p class="mute" id="lDays"></p><label>السبب (اختياري)<input id="lWhy" maxlength="300"></label>
+  <div class="row"><button id="lvGo">إرسال الطلب</button><button type="button" class="lite" data-close>إلغاء</button></div></form></dialog>
+
+<dialog id="dDecide"><form id="fDecide"><h2 id="dcT"></h2><p id="dcP" style="white-space:pre-line"></p><label>ملاحظة للموظف (اختيارية)<input id="dcN" maxlength="300"></label><div class="row"><button id="dcY"></button><button type="button" class="lite" data-close>إلغاء</button></div></form></dialog>
+
 <dialog id="dCode"><form id="fCode"><h2>أكّد برمزك</h2><p>اكتب رمز الدخول لتأكيد الحركة.</p><label>الرمز<input id="cPin" type="password" inputmode="numeric" autocomplete="off" required maxlength="20"></label><div class="row"><button>تأكيد</button><button type="button" class="lite" data-close>إلغاء</button></div></form></dialog>
 
 <dialog id="dCam"><div class="stack"><div id="tip" role="status" aria-live="polite"></div><div class="cam" id="camBox"><video id="video" autoplay playsinline muted></video><i></i></div><button class="lite" id="camStop">إلغاء</button></div></dialog>
@@ -159,11 +179,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
-let token = '', skew = 0, me = null, data = {emps: [], sites: []}, tab = 'live', poll = 0, repRows = [], editSite = '';
+let who = '', seen = null, notePoll = 0, noteData = null, token = '', skew = 0, me = null, data = {emps: [], sites: []}, tab = 'live', poll = 0, repRows = [], editSite = '';
 
 /* ---------- اللغة والوقت ---------- */
 const EN = {
-'ساعات الدوام اليومية':'Daily work hours','إذا نسي الموظف الانصراف، يُسجَّل تلقائيًا عند اكتمال هذه الساعات دون الاستراحة. اتركها فارغة لإيقاف ذلك.':'If the employee forgets to clock out, it is recorded automatically once these hours are complete, not counting breaks. Leave empty to turn this off.','الانصراف التلقائي':'Automatic clock-out','كم ننتظر بعد انتهاء ساعات الدوام قبل اعتبار الموظف ناسيًا؟ خلالها يستطيع تسجيل انصرافه بنفسه، ويُحسب له الوقت الإضافي.':'How long to wait after the work hours end before treating it as forgotten. Until then the employee can still clock out, and the extra time counts.','تسجيل الانصراف تلقائيًا بعد':'Clock out automatically after','فورًا عند انتهاء الساعات':'Immediately when hours end','حفظ المهلة':'Save wait','تم حفظ المهلة':'Wait saved','المهلة بين 0 و480 دقيقة':'The wait must be 0 to 480 minutes','ساعات الدوام بين 1 و16':'Work hours must be 1 to 16','اليوم':'Today','أمس':'Yesterday','هذا الأسبوع':'This week','الأسبوع الماضي':'Last week','هذا الشهر':'This month','كل الموظفين':'All employees','تنزيل الملخص (Excel)':'Download summary (Excel)','تنزيل كل الحركات (Excel)':'Download all records (Excel)','طباعة أو حفظ PDF':'Print or save as PDF','انصراف تلقائي':'Auto clock-out','اضغط اسم الموظف لعرض تفاصيل كل يوم.':'Select an employee’s name to see each day in detail.','تلقائي':'Automatic','لم يسجل الموظف انصرافه':'The employee did not clock out','المسافة':'Distance','الطريقة':'Method','إضافي':'Overtime','نقص':'Short','حركة ناقصة':'Missing record','لا يوجد تسجيل':'No records','ما زال مفتوحًا':'Still open','ساعات العمل':'Work hours','التاريخ':'Date','المسافة بالمتر':'Distance (m)','الفرق عن الدوام':'Difference from shift','تقرير':'Report','متى يُطلب الوجه':'When to check the face','عند كل حركة (الأقوى)':'Every record (strongest)','أول حركة في اليوم فقط':'First record of the day only','لا يُطلب الوجه: رمز وموقع فقط':'No face check: PIN and location only','أكّد برمزك':'Confirm with your PIN','اكتب رمز الدخول لتأكيد الحركة.':'Enter your sign-in PIN to confirm.','تأكيد':'Confirm','الرمز غير صحيح':'Wrong PIN','اختر طريقة التحقق':'Choose the check method','رمز وموقع':'PIN and location','الوجه مرة يوميًا':'Face once a day','أُلغي التسجيل':'Cancelled','جارٍ فتح حسابك…':'Opening your account…','إعادة المحاولة':'Try again','تشغيل المنبه':'Turn alarm on','المنبه يعمل، اضغط لإيقافه':'Alarm is on. Tap to turn off','تعذر تشغيل المنبه. اضغط زر المنبه.':'Could not start the alarm. Tap the alarm button.','إيقاف الرنين':'Stop ringing','مدة الاستراحة':'Break length','المدة المسموحة لكل موظف في اليوم. يظهر له العد التنازلي أثناء الاستراحة.':'Allowed time per employee per day. They see a countdown during the break.','المدة بالدقائق (من 5 إلى 240)':'Minutes (5 to 240)','حفظ المدة':'Save length','تم حفظ مدة الاستراحة':'Break length saved','مدة الاستراحة بين 5 و240 دقيقة':'The break must be 5 to 240 minutes','تجاوز الاستراحة':'Break overrun','تجاوز الاستراحة بالدقائق':'Break overrun (minutes)','المتبقي من الاستراحة':'Break time left','انتهت الاستراحة. سجّل عودتك الآن.':'Your break is over. End your break now.','العودة قبل':'Be back by','كان موعد العودة':'You were due back at','المتبقي من استراحة اليوم:':'Break time left today:','دقيقة':'min','متبقٍ':'left','متجاوز':'over','إظهار':'Show','إخفاء':'Hide','الحضور والانصراف':'Attendance','خروج':'Sign out','تسجيل الدخول':'Sign in','أدخل رقمك الوظيفي والرمز الذي استلمته من المدير.':'Enter your employee number and the PIN your manager gave you.','الرقم الوظيفي':'Employee number','الرمز':'PIN','دخول':'Sign in',
+'أرصدة الإجازات':'Leave balances','السنة':'Year','إضافة إجازة لموظف':'Add leave for an employee','إضافة الإجازة':'Add leave','الرصيد السنوي':'Annual allowance','المستخدم':'Used','المتبقي':'Remaining','الأيام تشمل نهاية الأسبوع. يُخصم من الرصيد نوع «سنوية» فقط. لتغيير رصيد موظف: الموظفون، ثم تعديل.':'Days include weekends. Only annual leave is deducted from the allowance. To change an allowance: Employees, then Edit.','رصيد الإجازة السنوية (يوم)':'Annual leave allowance (days)','رصيد الإجازة بين 0 و365 يومًا':'The allowance must be 0 to 365 days','للموظف إجازة أو طلب في هذه الفترة':'The employee already has leave or a request in this period','تمت إضافة الإجازة':'Leave added','رصيدك السنوي المتبقي:':'Your remaining annual leave:','الرصيد المتبقي بعد القبول:':'Balance after approval:','أكثر من الرصيد':'exceeds the allowance','الإشعارات':'Notifications','إغلاق':'Close','الإجازات':'Leave','طلب إجازة':'Request leave','طلبات الإجازة':'Leave requests','في إجازة':'On leave','نوع الإجازة':'Leave type','سنوية':'Annual','مرضية':'Sick','طارئة':'Emergency','بدون راتب':'Unpaid','أخرى':'Other','السبب (اختياري)':'Reason (optional)','إرسال الطلب':'Send request','ملاحظة للموظف (اختيارية)':'Note to the employee (optional)','أيام الإجازة':'Leave days','قيد الانتظار':'Pending','مقبولة':'Approved','مرفوضة':'Rejected','ملغاة':'Cancelled','قبول':'Approve','رفض':'Reject','قبول الإجازة':'Approve leave','رفض الإجازة':'Reject leave','إلغاء الطلب':'Cancel request','إلغاء هذا الطلب؟':'Cancel this request?','تم إرسال طلب الإجازة':'Leave request sent','تم إلغاء الطلب':'Request cancelled','تم قبول الإجازة':'Leave approved','تم رفض الإجازة':'Leave rejected','لا توجد طلبات إجازة.':'No leave requests.','لا توجد إشعارات بعد.':'No notifications yet.','يوم':'day(s)','المدة:':'Length:','إجازة':'Leave','عرض':'View','ملاحظة المدير:':'Manager’s note:','قُبلت إجازتك':'Your leave was approved','رُفضت إجازتك':'Your leave was rejected','محاولة مرفوضة':'Rejected attempt','اختر نوع الإجازة':'Choose the leave type','أقصى مدة للطلب 120 يومًا':'A request can cover 120 days at most','لا يمكن طلب إجازة أقدم من 30 يومًا':'Leave cannot start more than 30 days ago','السبب طويل. اختصره.':'The reason is too long.','لديك طلب إجازة في هذه الفترة':'You already have a leave request in this period','لديك 5 طلبات قيد الانتظار. انتظر رد المدير.':'You have 5 pending requests. Wait for your manager.','الطلب غير موجود':'Request not found','تم الرد على هذا الطلب. راجع المدير لإلغائه.':'This request was already answered. Ask your manager to cancel it.','اختر القبول أو الرفض':'Choose approve or reject','الملاحظة طويلة. اختصرها.':'The note is too long.','ألغى الموظف هذا الطلب':'The employee cancelled this request','للموظف إجازة مقبولة في هذه الفترة':'The employee already has approved leave in this period','ساعات الدوام اليومية':'Daily work hours','إذا نسي الموظف الانصراف، يُسجَّل تلقائيًا عند اكتمال هذه الساعات دون الاستراحة. اتركها فارغة لإيقاف ذلك.':'If the employee forgets to clock out, it is recorded automatically once these hours are complete, not counting breaks. Leave empty to turn this off.','الانصراف التلقائي':'Automatic clock-out','كم ننتظر بعد انتهاء ساعات الدوام قبل اعتبار الموظف ناسيًا؟ خلالها يستطيع تسجيل انصرافه بنفسه، ويُحسب له الوقت الإضافي.':'How long to wait after the work hours end before treating it as forgotten. Until then the employee can still clock out, and the extra time counts.','تسجيل الانصراف تلقائيًا بعد':'Clock out automatically after','فورًا عند انتهاء الساعات':'Immediately when hours end','حفظ المهلة':'Save wait','تم حفظ المهلة':'Wait saved','المهلة بين 0 و480 دقيقة':'The wait must be 0 to 480 minutes','ساعات الدوام بين 1 و16':'Work hours must be 1 to 16','اليوم':'Today','أمس':'Yesterday','هذا الأسبوع':'This week','الأسبوع الماضي':'Last week','هذا الشهر':'This month','كل الموظفين':'All employees','تنزيل الملخص (Excel)':'Download summary (Excel)','تنزيل كل الحركات (Excel)':'Download all records (Excel)','طباعة أو حفظ PDF':'Print or save as PDF','انصراف تلقائي':'Auto clock-out','اضغط اسم الموظف لعرض تفاصيل كل يوم.':'Select an employee’s name to see each day in detail.','تلقائي':'Automatic','لم يسجل الموظف انصرافه':'The employee did not clock out','المسافة':'Distance','الطريقة':'Method','إضافي':'Overtime','نقص':'Short','حركة ناقصة':'Missing record','لا يوجد تسجيل':'No records','ما زال مفتوحًا':'Still open','ساعات العمل':'Work hours','التاريخ':'Date','المسافة بالمتر':'Distance (m)','الفرق عن الدوام':'Difference from shift','تقرير':'Report','متى يُطلب الوجه':'When to check the face','عند كل حركة (الأقوى)':'Every record (strongest)','أول حركة في اليوم فقط':'First record of the day only','لا يُطلب الوجه: رمز وموقع فقط':'No face check: PIN and location only','أكّد برمزك':'Confirm with your PIN','اكتب رمز الدخول لتأكيد الحركة.':'Enter your sign-in PIN to confirm.','تأكيد':'Confirm','الرمز غير صحيح':'Wrong PIN','اختر طريقة التحقق':'Choose the check method','رمز وموقع':'PIN and location','الوجه مرة يوميًا':'Face once a day','أُلغي التسجيل':'Cancelled','جارٍ فتح حسابك…':'Opening your account…','إعادة المحاولة':'Try again','تشغيل المنبه':'Turn alarm on','المنبه يعمل، اضغط لإيقافه':'Alarm is on. Tap to turn off','تعذر تشغيل المنبه. اضغط زر المنبه.':'Could not start the alarm. Tap the alarm button.','إيقاف الرنين':'Stop ringing','مدة الاستراحة':'Break length','المدة المسموحة لكل موظف في اليوم. يظهر له العد التنازلي أثناء الاستراحة.':'Allowed time per employee per day. They see a countdown during the break.','المدة بالدقائق (من 5 إلى 240)':'Minutes (5 to 240)','حفظ المدة':'Save length','تم حفظ مدة الاستراحة':'Break length saved','مدة الاستراحة بين 5 و240 دقيقة':'The break must be 5 to 240 minutes','تجاوز الاستراحة':'Break overrun','تجاوز الاستراحة بالدقائق':'Break overrun (minutes)','المتبقي من الاستراحة':'Break time left','انتهت الاستراحة. سجّل عودتك الآن.':'Your break is over. End your break now.','العودة قبل':'Be back by','كان موعد العودة':'You were due back at','المتبقي من استراحة اليوم:':'Break time left today:','دقيقة':'min','متبقٍ':'left','متجاوز':'over','إظهار':'Show','إخفاء':'Hide','الحضور والانصراف':'Attendance','خروج':'Sign out','تسجيل الدخول':'Sign in','أدخل رقمك الوظيفي والرمز الذي استلمته من المدير.':'Enter your employee number and the PIN your manager gave you.','الرقم الوظيفي':'Employee number','الرمز':'PIN','دخول':'Sign in',
 'يُقرأ موقعك وتعمل الكاميرا أثناء التسجيل فقط. لا تُحفظ صورتك.':'Your location and camera are used only while you clock in or out. Your photo is not saved.','آخر حركاتك':'Your recent records','الآن':'Now','الموظفون':'Employees','المواقع':'Sites','التقارير':'Reports','الإعدادات':'Settings',
 'في العمل':'At work','في الاستراحة':'On break','الاستراحة':'Break','استراحة':'Break start','عودة':'Break end','خروج للاستراحة':'Start break','عودة من الاستراحة':'End break','انصرفوا':'Left','لم يسجلوا':'Not clocked in','آخر الحركات':'Recent records','محاولات مرفوضة':'Rejected attempts','الوقت':'Time','الموظف':'Employee','الحركة':'Record','الموقع':'Site','ملاحظة':'Note','السبب':'Reason','التفاصيل':'Details',
 'إضافة موظف':'Add employee','مواقع العمل':'Work sites','إضافة موقع':'Add site','من':'From','إلى':'To','عرض التقرير':'Show report','تنزيل Excel (CSV)':'Download for Excel (CSV)','الرقم':'No.','أيام الحضور':'Days present','الساعات':'Hours','التأخير':'Late','خروج مبكر':'Left early','حركات ناقصة':'Missing records','التأخير بالدقائق':'Late (minutes)','الخروج المبكر بالدقائق':'Left early (minutes)',
@@ -188,9 +208,9 @@ function T(x) { x = String(x ?? ''); if (lang === 'ar') return x; if (Object.has
 const h12 = x => { const m = /^(\d\d):(\d\d)$/.exec(x || ''); return m ? `${m[1] % 12 || 12}:${m[2]} ${lang === 'ar' ? (m[1] < 12 ? 'ص' : 'م') : (m[1] < 12 ? 'AM' : 'PM')}` : ''; };
 const st = x => x ? `${x.slice(0, 10)} ${h12(x.slice(11))}` : '';
 const fixed = []; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, n => /SCRIPT|STYLE/.test(n.parentNode.tagName) || n.parentNode.id === 'lang' || !/[\u0600-\u06ff]/.test(n.data) ? 2 : 1); while (w.nextNode()) fixed.push([w.currentNode, w.currentNode.data.trim()]); }
-function applyLang() { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = T('الحضور والانصراف'); fixed.forEach(([n, a]) => n.data = T(a)); document.querySelectorAll('.pw button').forEach(b => eye(b, b.previousElementSibling.type === 'text')); $('lang').textContent = lang === 'ar' ? 'English' : 'العربية'; $('lang').lang = lang === 'ar' ? 'en' : 'ar'; }
+function applyLang() { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = T('الحضور والانصراف'); fixed.forEach(([n, a]) => n.data = T(a)); document.querySelectorAll('.pw button').forEach(b => eye(b, b.previousElementSibling.type === 'text')); $('lang').innerHTML = lang === 'ar' ? '<span class="wide">English</span><span class="slim">EN</span>' : '<span class="wide">العربية</span><span class="slim">ع</span>'; $('bell').setAttribute('aria-label', T('الإشعارات')); $('lang').lang = lang === 'ar' ? 'en' : 'ar'; }
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('att_lang', lang); } catch {} applyLang(); $('msg').hidden = true;
-  if (!$('emp').hidden) { tick(); busy($('lang'), home); } else if (!$('admin').hidden) { drawRep(); busy($('lang'), () => go(tab)); } };
+  if (!$('emp').hidden) { tick(); drawMine(); busy($('lang'), home); } else if (!$('admin').hidden) { drawRep(); busy($('lang'), () => go(tab)); } };
 applyLang();
 
 /* زر العين لإظهار الرمز وكلمات المرور */
@@ -218,8 +238,8 @@ async function api(a, body = {}) {
 async function busy(btn, fn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { say(e.message, 'err'); } finally { if (btn) btn.disabled = false; } }
 /* جلسة الموظف تبقى بعد تحديث الصفحة أو إغلاقها، وجلسة المدير تنتهي بإغلاق الصفحة */
 function store(v) { try { sessionStorage.removeItem('att'); localStorage.removeItem('att'); if (v) (v.startsWith('emp') ? localStorage : sessionStorage).setItem('att', v); } catch {} }
-function leave() { hideAll(); stopBell(); me = null; token = ''; store(''); clearInterval(poll); document.querySelectorAll('dialog[open]').forEach(d => d.close()); show('login'); }
-function show(id) { for (const x of ['login', 'boot', 'emp', 'admin']) $(x).hidden = x !== id; $('exit').hidden = id === 'login'; }
+function leave() { hideAll(); stopBell(); me = null; token = ''; store(''); clearInterval(poll); clearInterval(notePoll); noteData = null; document.querySelectorAll('dialog[open]').forEach(d => d.close()); show('login'); }
+function show(id) { for (const x of ['login', 'boot', 'emp', 'admin']) $(x).hidden = x !== id; $('exit').hidden = id === 'login'; $('bell').hidden = !['emp', 'admin'].includes(id); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('dialog').close(); $('pinOut').textContent = ''; });
 function ask(title, text, yes, tick = '') { return new Promise(done => { $('askT').textContent = T(title); $('askP').textContent = T(text); $('askY').textContent = T(yes); $('askCT').textContent = T(tick); $('askL').hidden = !tick; $('askC').checked = false; $('askY').disabled = !!tick;
   $('askC').onchange = () => $('askY').disabled = !$('askC').checked; const d = $('dAsk'); let v = false; $('askY').onclick = () => { v = true; d.close(); }; $('askN').onclick = () => d.close(); d.onclose = () => done(v); d.showModal(); }); }
@@ -258,7 +278,8 @@ setInterval(tick, 500);
 $('fLogin').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => {
   const r = await api('login', {id: $('uid').value.trim(), pin: $('pin').value}); token = r.t; $('pin').value = ''; store(r.role + ' ' + r.t); await enter(r.role); }); };
 $('exit').onclick = () => { api('logout').catch(() => {}); leave(); };
-async function enter(role) { if (role === 'admin') { show('admin'); await go('live'); clearInterval(poll); poll = setInterval(() => { if (tab === 'live' && !document.hidden) live().catch(() => {}); }, 30000); } else { await home(); show('emp'); models().catch(() => {}); } }
+async function enter(role) { who = role; seen = null; clearInterval(notePoll); $('bellN').hidden = true; if (role === 'admin') { show('admin'); await go('live'); clearInterval(poll); poll = setInterval(() => { if (tab === 'live' && !document.hidden) live().catch(() => {}); }, 30000); } else { await home(); show('emp'); models().catch(() => {}); myLeaves().catch(() => {}); }
+  if (token) { notes().catch(() => {}); notePoll = setInterval(() => { if (!document.hidden) notes().catch(() => {}); }, role === 'admin' ? 30000 : 120000); } }
 
 /* ---------- الموقع ---------- */
 function locate() { return new Promise((ok, no) => {
@@ -325,14 +346,60 @@ $('punch').onclick = $('punch2').onclick = async ev => { const b = ev.currentTar
   } catch (e) { say(e.message, 'err'); }
   b.textContent = old; $('punch').disabled = $('punch2').disabled = false; if (token) home().then(() => { if (!me.rest?.since) stopBell(); else if (type === 'استراحة' && !bellOn) startBell(); }).catch(e => say(e.message, 'err')); };
 
+/* ---------- الإجازات ---------- */
+const LS = {'قيد الانتظار': 'y', 'مقبولة': 'g', 'مرفوضة': 'r', 'ملغاة': ''};
+const range = x => x.from === x.to ? iso(x.from) : `${iso(x.from)} – ${iso(x.to)}`;
+const leaveName = t => lang === 'ar' ? `إجازة ${t}` : `${T(t)} leave`;
+let mine = [], myBal = null, allL = [], bals = [], lvYear = '', lvAdmin = false;
+function gotMine(r) { mine = r.leaves; myBal = r.balance; drawMine(); }
+function gotAll(r) { allL = r.leaves; bals = r.balances || []; lvYear = r.year || ''; drawLeaves(); }
+async function myLeaves() { gotMine(await api('leaves')); }
+function leaveRow(x, name, buttons) { return `<div data-id="${esc(x.id)}"><span>${name ? `<b>${esc(x.name)}</b> <small class="mute">${esc(x.emp)}</small><br>` : ''}${esc(leaveName(x.type))} · ${esc(range(x))} · ${x.days} ${T('يوم')}${x.reason ? `<br><small class="mute">${esc(x.reason)}</small>` : ''}${x.note ? `<br><small class="mute">${T('ملاحظة المدير:')} ${esc(x.note)}</small>` : ''}</span><b class="tag ${LS[x.status] || ''}">${esc(T(x.status))}</b>${buttons}</div>`; }
+function drawMine() { $('eBal').textContent = myBal ? `${T('رصيدك السنوي المتبقي:')} ${myBal.left} / ${myBal.quota} ${T('يوم')}` : ''; $('eLeaves').innerHTML = mine.slice(0, 8).map(x => leaveRow(x, false, x.status === 'قيد الانتظار' ? `<button class="bad" data-drop>${T('إلغاء الطلب')}</button>` : '')).join('') || `<p class="mute">${T('لا توجد طلبات إجازة.')}</p>`; }
+$('eLeaves').onclick = ev => { const b = ev.target.closest('[data-drop]'); if (!b) return; const id = b.closest('[data-id]').dataset.id; busy(b, async () => { if (await ask('إلغاء الطلب', 'إلغاء هذا الطلب؟', 'إلغاء الطلب')) { gotMine(await api('dropLeave', {id})); say('تم إلغاء الطلب', 'good'); } }); };
+function lCount() { const a = $('lFrom').value, b = $('lTo').value; $('lTo').min = a; $('lDays').textContent = a && b && a <= b ? `${T('المدة:')} ${Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1} ${T('يوم')}` : ''; }
+$('lFrom').onchange = () => { if ($('lTo').value < $('lFrom').value) $('lTo').value = $('lFrom').value; lCount(); }; $('lTo').onchange = lCount;
+function leaveForm(adm) { lvAdmin = adm; $('fLeave').reset(); $('lEmpL').hidden = !adm; $('lvT').textContent = T(adm ? 'إضافة إجازة لموظف' : 'طلب إجازة'); $('lvGo').textContent = T(adm ? 'إضافة الإجازة' : 'إرسال الطلب'); if (adm) $('lEmp').innerHTML = bals.map(b => `<option value="${esc(b.id)}">${esc(b.name)} (${esc(b.id)})</option>`).join(''); $('lFrom').value = $('lTo').value = today(); lCount(); $('dLeave').showModal(); }
+$('askL2').onclick = () => leaveForm(false); $('addLv').onclick = () => bals.length ? leaveForm(true) : say('لا يوجد موظفون بعد.', 'err');
+$('lYear').onchange = () => busy($('lYear'), async () => gotAll(await api('leaves', {year: $('lYear').value})));
+$('fLeave').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const v = {type: $('lType').value, from: $('lFrom').value, to: $('lTo').value, reason: $('lWhy').value}; if (lvAdmin) gotAll(await api('addLeave', {...v, id: $('lEmp').value, year: lvYear})); else gotMine(await api('askLeave', v)); $('dLeave').close(); say(lvAdmin ? 'تمت إضافة الإجازة' : 'تم إرسال طلب الإجازة', 'good'); }); };
+function drawLeaves() { const y = Number(today().slice(0, 4)); $('lYear').innerHTML = [y + 1, y, y - 1, y - 2].map(v => `<option>${v}</option>`).join(''); $('lYear').value = lvYear || y;
+  $('bal').innerHTML = bals.map(b => `<tr><td>${esc(b.name)} <small class="mute">${esc(b.id)}</small><td>${b.quota}<td>${b.used['سنوية']}<td><b class="tag ${b.left < 0 ? 'r' : 'g'}">${b.left}</b><td>${b.wait}<td>${b.used['مرضية']}<td>${b.used['طارئة']}<td>${b.used['بدون راتب']}<td>${b.used['أخرى']}`).join('') || none(9);
+  $('leaveList').innerHTML = allL.map(x => leaveRow(x, true, x.status === 'ملغاة' ? '' : (x.status !== 'مقبولة' ? `<button data-dec="مقبولة">${T('قبول')}</button>` : '') + (x.status !== 'مرفوضة' ? `<button class="bad" data-dec="مرفوضة">${T('رفض')}</button>` : ''))).join('') || `<p class="mute">${T('لا توجد طلبات إجازة.')}</p>`; }
+let deciding = null;
+$('leaveList').onclick = ev => { const b = ev.target.closest('[data-dec]'); if (!b) return; const x = allL.find(y => y.id === b.closest('[data-id]').dataset.id), ok = b.dataset.dec === 'مقبولة'; deciding = {id: x.id, status: b.dataset.dec};
+  $('dcT').textContent = T(ok ? 'قبول الإجازة' : 'رفض الإجازة'); $('dcP').textContent = `${iso(x.name)} · ${leaveName(x.type)} · ${range(x)} · ${x.days} ${T('يوم')}`; const bl = bals.find(b => b.id === x.emp); if (ok && bl && x.type === 'سنوية' && x.from.slice(0, 4) === lvYear && x.to.slice(0, 4) === lvYear) { const l = bl.left - x.days; $('dcP').textContent += `\n${T('الرصيد المتبقي بعد القبول:')} ${l}${l < 0 ? ` (${T('أكثر من الرصيد')})` : ''}`; } $('dcN').value = ''; $('dcY').textContent = T(ok ? 'قبول' : 'رفض'); $('dcY').className = ok ? '' : 'bad'; $('dDecide').showModal(); };
+$('fDecide').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { gotAll(await api('decide', {...deciding, note: $('dcN').value, year: lvYear})); $('dDecide').close(); say(deciding.status === 'مقبولة' ? 'تم قبول الإجازة' : 'تم رفض الإجازة', 'good'); notes().catch(() => {}); }); };
+
+/* ---------- جرس الإشعارات ---------- */
+const seenKey = () => 'att_seen_' + (who === 'admin' ? 'admin' : me?.id);
+const top = (a, k) => a.reduce((m, x) => Math.max(m, x[k]), 0);
+function saveSeen() { try { localStorage.setItem(seenKey(), JSON.stringify(seen)); } catch {} }
+const isNew2 = (k, x) => k === 'leave' ? x.ts > seen.leave || (who === 'admin' && x.status === 'قيد الانتظار') : x.n > seen[k];
+async function notes() { const r = await api('notes'); if (!token) return; const before = noteData; noteData = r;
+  if (!seen) { try { seen = JSON.parse(localStorage.getItem(seenKey())); } catch {} }
+  if (!seen) { seen = {log: top(r.log, 'n'), rejected: top(r.rejected, 'n'), leave: who === 'admin' ? 0 : top(r.leaves, 'ts')}; saveSeen(); }
+  if (r.log.length && seen.log > top(r.log, 'n') && who === 'admin') seen.log = top(r.log, 'n');
+  const n = r.log.filter(x => isNew2('log', x)).length + r.rejected.filter(x => isNew2('rejected', x)).length + r.leaves.filter(x => isNew2('leave', x)).length;
+  $('bellN').textContent = n > 99 ? '99+' : n; $('bellN').hidden = !n;
+  if (who !== 'admin' && before && r.leaves.length && top(r.leaves, 'ts') > top(before.leaves, 'ts')) myLeaves().catch(() => {}); }
+function drawNotes() { const r = noteData; if (!r) return; const adm = who === 'admin', L = [];
+  r.log.forEach(x => L.push({t: x.time, u: isNew2('log', x), h: `${adm ? `${esc(iso(x.name))}: ` : ''}${esc(T(ACT[x.type]?.[0] || x.type))}`, s: [st(x.time), x.site === '-' ? '' : x.site, x.late ? `${T('تأخير')} ${x.late} ${T('د')}` : '', ['تلقائي', 'يدوي'].includes(x.how) ? T(x.how) : '']}));
+  r.rejected.forEach(x => L.push({t: x.time, u: isNew2('rejected', x), h: `${esc(iso(x.name))}: ${T('محاولة مرفوضة')}`, s: [st(x.time), T(x.why)]}));
+  r.leaves.forEach(x => L.push({t: x.time, u: isNew2('leave', x), h: adm ? `${esc(iso(x.name))}: ${T('طلب إجازة')} (${esc(T(x.status))})` : T(x.status === 'مقبولة' ? 'قُبلت إجازتك' : 'رُفضت إجازتك'), s: [st(x.time), leaveName(x.type), range(x), adm ? '' : x.note], go: adm}));
+  L.sort((a, b) => b.u - a.u || (a.t < b.t ? 1 : a.t > b.t ? -1 : 0));
+  $('notes').innerHTML = L.slice(0, 60).map(x => `<div class="note ${x.u ? 'new' : ''}"><div><b>${x.h}</b><small>${esc(x.s.filter(Boolean).join(' · '))}</small>${x.go ? `<button type="button" class="link" data-golv>${T('عرض')}</button>` : ''}</div></div>`).join('') || `<p class="mute">${T('لا توجد إشعارات بعد.')}</p>`; }
+$('bell').onclick = () => busy($('bell'), async () => { await notes(); drawNotes(); $('dBell').showModal(); seen = {log: Math.max(seen.log, top(noteData.log, 'n')), rejected: Math.max(seen.rejected, top(noteData.rejected, 'n')), leave: Math.max(seen.leave, top(noteData.leaves, 'ts'))}; saveSeen(); $('bellN').textContent = noteData.waiting; $('bellN').hidden = !noteData.waiting; });
+$('notes').onclick = e => { if (e.target.closest('[data-golv]')) { $('dBell').close(); busy(null, () => go('leaves')); } };
+
 /* ---------- المدير ---------- */
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => busy(null, () => go(b.dataset.tab)));
 async function go(t) { tab = t; document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
-  if (t === 'live') await live(); else { data = await api('emps'); draw(); } }
-const ST = {in: ['في العمل', 'g'], break: ['في الاستراحة', 'y'], out: ['انصرف', ''], none: ['لم يسجل', 'r']};
+  if (t === 'live') await live(); else if (t === 'leaves') { drawLeaves(); gotAll(await api('leaves', {year: lvYear})); } else { data = await api('emps'); draw(); } }
+const ST = {in: ['في العمل', 'g'], break: ['في الاستراحة', 'y'], out: ['انصرف', ''], leave: ['في إجازة', 'p'], none: ['لم يسجل', 'r']};
 const none = n => `<tr><td colspan="${n}" class="mute">${T('لا يوجد شيء بعد.')}</td></tr>`;
 async function live() { const r = await api('live'); skew = r.now - Date.now(); liveMin = r.breakMin || 0; liveRest = Object.fromEntries(r.people.map(p => [p.id, p.rest])); const c = s => r.people.filter(p => p.state === s).length;
-  $('nIn').textContent = c('in'); $('nBreak').textContent = c('break'); $('nOut').textContent = c('out'); $('nNone').textContent = c('none');
+  $('nIn').textContent = c('in'); $('nBreak').textContent = c('break'); $('nOut').textContent = c('out'); $('nLeave').textContent = c('leave'); $('nNone').textContent = c('none');
   $('people').innerHTML = r.people.map(p => `<div><span><b>${esc(p.name)}</b> <small class="mute">${esc(p.id)}</small></span><span class="mute" style="flex:none">${esc(h12(p.time.slice(11)))}</span>${p.state === 'break' && p.rest?.since && liveMin ? `<b data-rest="${esc(p.id)}"></b>` : ''}<b class="tag ${ST[p.state][1]}">${T(ST[p.state][0])}</b></div>`).join('') || `<p class="mute">${T('أضف موقع عمل، ثم أضف الموظفين.')}</p>`;
   liveTick();
   $('log').innerHTML = r.log.map(x => `<tr><td>${esc(st(x.time))}<td>${esc(x.name)}<td>${esc(T(x.type))}<td>${esc(x.site)}<td>${esc([x.late ? `${T('تأخير')} ${x.late} ${T('د')}` : '', x.early ? `${T('خروج مبكر')} ${x.early} ${T('د')}` : '', x.how && x.how !== 'وجه وموقع' ? T(x.how) : ''].filter(Boolean).join(T('، ')))}`).join('') || none(5);
@@ -347,10 +414,10 @@ function draw() {
 }
 let isNew = false;
 function empForm(e) { isNew = !e; e ||= {id: '', name: '', job: '', start: '08:00', end: '17:00', sites: data.sites.length === 1 ? [data.sites[0].id] : [], active: true};
-  $('dEmpT').textContent = T(isNew ? 'إضافة موظف' : 'تعديل الموظف'); $('xId').value = e.id; $('xId').readOnly = !isNew; $('xName').value = e.name; $('xJob').value = e.job; $('xStart').value = e.start; $('xEnd').value = e.end; $('xActive').checked = e.active; $('xHours').value = isNew ? 8 : e.hours || ''; $('xVer').value = e.verify || 'always';
+  $('dEmpT').textContent = T(isNew ? 'إضافة موظف' : 'تعديل الموظف'); $('xId').value = e.id; $('xId').readOnly = !isNew; $('xName').value = e.name; $('xJob').value = e.job; $('xStart').value = e.start; $('xEnd').value = e.end; $('xActive').checked = e.active; $('xHours').value = isNew ? 8 : e.hours || ''; $('xQuota').value = e.quota ?? 21; $('xVer').value = e.verify || 'always';
   $('xSites').innerHTML = data.sites.map(s => `<label class="tick"><input type="checkbox" value="${esc(s.id)}" ${e.sites.includes(s.id) ? 'checked' : ''}>${esc(s.name)}</label>`).join(''); $('dEmp').showModal(); }
 $('addEmp').onclick = () => data.sites.length ? empForm() : say('أضف موقع عمل أولًا', 'err');
-$('fEmp').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const r = await api('saveEmp', {isNew, id: $('xId').value.trim(), name: $('xName').value, job: $('xJob').value, start: $('xStart').value, end: $('xEnd').value, active: $('xActive').checked, verify: $('xVer').value, hours: $('xHours').value, sites: [...$('xSites').querySelectorAll(':checked')].map(x => x.value)}); data = r; draw(); $('dEmp').close(); if (r.pin) pin(r.pin); else say('تم الحفظ', 'good'); }); };
+$('fEmp').onsubmit = e => { e.preventDefault(); busy(e.submitter, async () => { const r = await api('saveEmp', {isNew, id: $('xId').value.trim(), name: $('xName').value, job: $('xJob').value, start: $('xStart').value, end: $('xEnd').value, active: $('xActive').checked, verify: $('xVer').value, hours: $('xHours').value, quota: $('xQuota').value, sites: [...$('xSites').querySelectorAll(':checked')].map(x => x.value)}); data = r; draw(); $('dEmp').close(); if (r.pin) pin(r.pin); else say('تم الحفظ', 'good'); }); };
 function pin(p) { $('pinOut').textContent = p; $('dPin').showModal(); }
 $('empList').onclick = ev => { const b = ev.target.closest('[data-do]'); if (!b) return; const id = b.closest('[data-id]').dataset.id, e = data.emps.find(x => x.id === id), k = b.dataset.do;
   if (k === 'edit') return empForm(e);
@@ -383,15 +450,15 @@ function dayCard(d) { const x = diff(d), chip = (t, c = '') => `<b class="tag ${
   <div class="scroll"><table><thead><tr><th>${T('الوقت')}<th>${T('الحركة')}<th>${T('الموقع')}<th>${T('المسافة')}<th>${T('الطريقة')}<th>${T('ملاحظة')}</thead><tbody>${d.events.map(v => `<tr><td>${esc(v.time.slice(0, 10) === d.day ? h12(v.time.slice(11)) : st(v.time))}<td>${esc(T(v.type))}<td>${esc(v.site)}<td>${v.dist === '' ? '-' : `${esc(v.dist)} ${T('متر')}`}<td>${esc(T(v.how))}<td>${esc(T(v.note))}`).join('')}</tbody></table></div></div>`; }
 function drawRep() { $('repOut').hidden = !rep; if (!rep) return; const who = rep.id ? data.emps.find(e => e.id === rep.id)?.name || rep.id : T('كل الموظفين');
   $('repT').textContent = `${T('تقرير')} ${iso(who)} · ${rep.from === rep.to ? iso(rep.from) : `${iso(rep.from)} – ${iso(rep.to)}`}`;
-  $('rep').innerHTML = rep.rows.map(r => `<tr><td>${esc(r.id)}<td><button type="button" class="link" data-emp="${esc(r.id)}">${esc(r.name)}</button><td>${r.days}<td>${hm(r.mins)}<td>${hm(r.brk || 0)}<td>${r.over || 0} ${T('د')}<td>${r.late} ${T('د')}<td>${r.early} ${T('د')}<td>${r.auto || 0}<td>${r.missing}`).join('') || none(10);
+  $('rep').innerHTML = rep.rows.map(r => `<tr><td>${esc(r.id)}<td><button type="button" class="link" data-emp="${esc(r.id)}">${esc(r.name)}</button><td>${r.days}<td>${r.leave || 0}<td>${hm(r.mins)}<td>${hm(r.brk || 0)}<td>${r.over || 0} ${T('د')}<td>${r.late} ${T('د')}<td>${r.early} ${T('د')}<td>${r.auto || 0}<td>${r.missing}`).join('') || none(11);
   $('repHint').hidden = !!full() || !rep.rows.length; $('csv').disabled = $('csv2').disabled = !rep.rows.length;
   if (!full()) { $('days').innerHTML = ''; return; }
-  let list = rep.days || []; if (rep.id) { const have = Object.fromEntries(list.map(d => [d.day, d])); list = []; for (let d = rep.from, n = 0; d <= rep.to && d <= today() && n < 400; d = addDay(d, 1), n++) list.push(have[d] || {day: d, empty: true}); }
-  $('days').innerHTML = list.map(d => d.empty ? `<div class="day"><h3>${esc(dayName(d.day))}</h3><p class="mute">${T('لا يوجد تسجيل')}</p></div>` : dayCard(d)).join(''); }
+  let list = rep.days || []; if (rep.id) { const have = Object.fromEntries(list.map(d => [d.day, d])); list = []; for (let d = rep.from, n = 0; d <= rep.to && d <= today() && n < 400; d = addDay(d, 1), n++) list.push(have[d] || {day: d, empty: true, leave: (rep.leaves || []).find(x => x.from <= d && x.to >= d)}); }
+  $('days').innerHTML = list.map(d => d.empty ? `<div class="day"><h3>${esc(dayName(d.day))}</h3>${d.leave ? `<b class="tag p">${esc(leaveName(d.leave.type))}</b>` : `<p class="mute">${T('لا يوجد تسجيل')}</p>`}</div>` : dayCard(d)).join(''); }
 function saveCsv(name, rows) { const q = v => { v = String(v ?? ''); if (/^[=+\-@]./.test(v) && !/^-?\d+(:\d\d)?$/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], {type: 'text/csv'})); a.download = `${name}_${rep.id ? rep.id + '_' : ''}${rep.from}_${rep.to}.csv`; a.click(); }
 $('csv').onclick = () => { const tail = r => [hm(r.mins), hm(r.brk || 0), r.over || 0, r.late, r.early, r.auto || 0, r.missing], H = ['الساعات', 'الاستراحة', 'تجاوز الاستراحة بالدقائق', 'التأخير بالدقائق', 'الخروج المبكر بالدقائق', 'انصراف تلقائي', 'حركات ناقصة'];
-  if (!full()) return saveCsv('attendance_summary', [['الرقم', 'الموظف', 'أيام الحضور', ...H].map(T), ...rep.rows.map(r => [r.id, r.name, r.days, ...tail(r)])]);
+  if (!full()) return saveCsv('attendance_summary', [['الرقم', 'الموظف', 'أيام الحضور', 'أيام الإجازة', ...H].map(T), ...rep.rows.map(r => [r.id, r.name, r.days, r.leave || 0, ...tail(r)])]);
   saveCsv('attendance_days', [['الرقم', 'الموظف', 'التاريخ', ...H, 'الفرق عن الدوام'].map(T), ...rep.days.map(d => { const x = diff(d); return [d.id, d.name, d.day, ...tail(d), x === null ? '' : (x < 0 ? '-' : '') + hm(Math.abs(x))]; })]); };
 $('csv2').onclick = () => saveCsv('attendance_records', [['الرقم', 'الموظف', 'التاريخ', 'الوقت', 'الحركة', 'الموقع', 'المسافة بالمتر', 'الطريقة', 'ملاحظة'].map(T), ...rep.days.flatMap(d => d.events.map(v => [d.id, d.name, v.time.slice(0, 10), h12(v.time.slice(11)), T(v.type), v.site, v.dist, T(v.how), T(v.note)]))]);
 $('print').onclick = () => print();
